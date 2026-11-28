@@ -1,6 +1,7 @@
-import type { Chapter, Mark } from "@/types";
+import type { favorites } from "@/lib/lib";
+// import type { Chapter, Mark } from "@/types";
 
-export interface Favorite {
+/* export interface Favorite {
   id: number;
   user_id?: number;
   name: string;
@@ -22,4 +23,6 @@ export interface Favorite {
   description?: string;
   marks?: Mark[];
   readeds?: Chapter[];
-}
+} */
+
+export type Favorite = typeof favorites.$inferSelect;

@@ -46,7 +46,7 @@ export class TaosectDl implements MangaDl {
       const coverStyle = $(article).find("div").attr("style") || "";
       mangas.push({
         id: 0,
-        source_id: a.attr("href")?.split("/").slice(-2, -1)[0] || "",
+        sourceId: a.attr("href")?.split("/").slice(-2, -1)[0] || "",
         name:
           a
             .attr("href")
@@ -55,7 +55,7 @@ export class TaosectDl implements MangaDl {
             .replace(/-/g, " ")
             .toLowerCase()
             .replace(/\b\w/g, (char) => char.toUpperCase()) || "",
-        folder_name: a.attr("href")?.split("/").slice(-2, -1)[0] || "",
+        folderName: a.attr("href")?.split("/").slice(-2, -1)[0] || "",
         cover: coverStyle.match(/url\((.*?)\)/)?.[1] || "",
         link: a.attr("href") || "",
         source: "Taosect",

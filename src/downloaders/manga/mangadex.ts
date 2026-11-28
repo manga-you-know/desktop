@@ -36,12 +36,12 @@ export class MangaDexDl implements MangaDl {
 
       listMangas.push({
         id: 0,
-        source_id: manga.id,
+        sourceId: manga.id,
         name: titleName,
-        folder_name: encodeURIComponent(titleName),
+        folderName: encodeURIComponent(titleName),
         link: `https://mangadex.org/title/${manga.id}`,
         //@ts-ignore
-        extra_name: manga.attributes.altTitles?.length
+        extraName: manga.attributes.altTitles?.length
           ? (Object.values(
             manga.attributes.altTitles[
             Math.floor(Math.random() * manga.attributes.altTitles.length)

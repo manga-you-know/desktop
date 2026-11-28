@@ -15,8 +15,10 @@
   import type { Favorite } from "@/types";
   import { VList } from "virtua/svelte";
   import { fade } from "svelte/transition";
+  import { animate } from "animejs";
   import { onMount } from "svelte";
   import { showInLibrary } from "@/state/stored.svelte";
+  import { dbHelper } from "@/state/system.svelte";
 
   type Result = {
     mangas: Favorite[];
@@ -51,7 +53,10 @@
     results.filter(
       (m) =>
         m.name.toLowerCase().includes(resultsQuery.toLowerCase()) &&
-        (hideOnLibrary ? true : true),
+        (showInLibrary.value
+          ? true
+          : dbHelper.mangasBySourceNSourceId[m.source + m.sourceId] ===
+            undefined),
     ),
   );
 
@@ -80,7 +85,7 @@
     if (page === 1) {
       fetchedMangaData[key] = {};
     }
-    if ((page === 3 && !goBeyoundTwo) || fetchedMangaData[key][page]?.loading)
+    if ((page >= 3 && !goBeyoundTwo) || fetchedMangaData[key][page]?.loading)
       return;
     fetchedMangaData[key][page] = {
       mangas: [],
@@ -209,8 +214,33 @@
     <Button
       class="px-3"
       variant="outline"
-      onclick={() => {
-        showInLibrary.set(!showInLibrary.value);
+      onclick={async (e) => {
+        animate(e.currentTarget, {
+          filter: ["blur(2px)", "blur(4px)", "blur(0px)"],
+          duration: 800,
+          easing: "easeOutQuad",
+        });
+        if (!showInLibrary.value) {
+          animate("#div-mangas", {
+            filter: ["blur(4px)", "blur(6px)", "blur(0px)"],
+            duration: 600,
+            easing: "easeOutQuad",
+          });
+          await animate(".fetch-card", {
+            opacity: [1, 0.5, 0],
+            translateY: -50,
+            duration: 500,
+            easing: "easeInQuad",
+          });
+        } else {
+          animate("#div-mangas", {
+            filter: ["blur(4px)", "blur(6px)", "blur(0px)"],
+            scale: [1, 0.994, 1],
+            duration: 600,
+            easing: "easeOutQuad",
+          });
+        }
+        showInLibrary.value = !showInLibrary.value;
       }}
     >
       <Checkbox class="pointer-events-none" checked={showInLibrary.value} />
@@ -272,7 +302,7 @@
                 in:fade
               >
                 <Icon
-                  class="size-10 animate-spin"
+                  class="size-10 animate-spin text-primary"
                   icon="mingcute:loading-fill"
                 />
               </div>

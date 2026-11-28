@@ -1,5 +1,6 @@
 import type { Favorite } from "@/types";
 import { OpenedObject, ValueState } from "./classes.svelte";
+import { db } from "@/lib/lib";
 
 /* export const openedMangas = new ValueState<Record<string, Favorite>>({
   value: {},
@@ -13,24 +14,16 @@ class DBHelper {
   rawMangas = $state<Favorite[]>([]);
   libraryMangas = $state<Favorite[]>([]);
   mangasBySourceNSourceId = $derived(
-    Object.fromEntries(this.rawMangas.map((m) => [m.source + m.source_id, m])),
+    Object.fromEntries(this.rawMangas.map((m) => [m.source + m.sourceId, m])),
   );
 
   async refresh() {
     this.refreshMangas();
-    this.refreshSources();
+    // this.refreshSources();
   }
 
   async refreshMangas() {
-    /* this.rawMangas = await db.query.mangas.findMany({
-      with: {
-        sourceLinks: {
-          with: {
-            source: true,
-          },
-        },
-      },
-    }); */
+    this.rawMangas = await db.query.favorites.findMany();
   }
 
   async refreshSources() {

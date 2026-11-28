@@ -4,8 +4,10 @@ import {
   text,
   real,
   unique,
+  primaryKey,
   index,
 } from "drizzle-orm/sqlite-core";
+import { relations } from "drizzle-orm";
 
 export const users = sqliteTable("user", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -36,13 +38,13 @@ export const favorites = sqliteTable(
     extraName: text("extra_name").default(""),
     titleColor: text("title_color").default(""),
     cardColor: text("card_color").default(""),
-    grade: real("grade").default(0.0),
+    grade: real("grade").default(0),
     anilistId: text("anilist_id").default(""),
     malId: text("mal_id").default(""),
     author: text("author").default("Unknow"),
-    isUltraFavorite: integer("is_ultra_favorite", { mode: "boolean" }).default(
-      false,
-    ),
+    isUltraFavorite: integer("is_ultra_favorite", {
+      mode: "boolean",
+    }).default(false),
     description: text("description").default(""),
   },
   (t) => [
@@ -51,7 +53,16 @@ export const favorites = sqliteTable(
   ],
 );
 
-export const readeds = sqliteTable(
+export const marks = sqliteTable("mark", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  color: text("color").default(""),
+});
+
+export const readed = sqliteTable(
   "readed",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
@@ -60,42 +71,67 @@ export const readeds = sqliteTable(
     language: text("language").default("default"),
     favoriteId: integer("favorite_id")
       .notNull()
-      .references(() => favorites.id),
+      .references(() => favorites.id, { onDelete: "cascade" }),
   },
   (t) => [
     unique().on(t.chapterId, t.source, t.language, t.favoriteId),
-    index("idx_readed_favorites").on(t.favoriteId),
-    index("idx_readed_composite").on(
-      t.chapterId,
-      t.source,
-      t.language,
-      t.favoriteId,
-    ),
+    index("idx_readed_favorite_id").on(t.favoriteId),
   ],
 );
-
-export const marks = sqliteTable("mark", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  name: text("name").notNull(),
-  userId: integer("user_id")
-    .notNull()
-    .references(() => users.id),
-  color: text("color").default(""),
-});
 
 export const markFavorites = sqliteTable(
-  "mark_favorite",
+  "mark_favorites",
   {
-    markID: integer("mark_id")
+    markId: integer("mark_id")
       .notNull()
-      .primaryKey()
-      .references(() => marks.id),
-    savedID: integer("saved_id")
+      .references(() => marks.id, { onDelete: "cascade" }),
+    favoriteId: integer("favorite_id")
       .notNull()
-      .references(() => favorites.id),
+      .references(() => favorites.id, { onDelete: "cascade" }),
   },
   (t) => [
-    index("idx_mark_favorites_mark_id").on(t.markID),
-    index("idx_mark_favorites_favorite_id").on(t.savedID),
+    primaryKey({ columns: [t.markId, t.favoriteId] }),
+    index("idx_mark_favorites_mark_id").on(t.markId),
+    index("idx_mark_favorites_favorite_id").on(t.favoriteId),
   ],
 );
+
+export const usersRelations = relations(users, ({ many }) => ({
+  favorites: many(favorites),
+  marks: many(marks),
+}));
+
+export const favoritesRelations = relations(favorites, ({ one, many }) => ({
+  user: one(users, {
+    fields: [favorites.userId],
+    references: [users.id],
+  }),
+  readedChapters: many(readed),
+  markLinks: many(markFavorites),
+}));
+
+export const marksRelations = relations(marks, ({ one, many }) => ({
+  user: one(users, {
+    fields: [marks.userId],
+    references: [users.id],
+  }),
+  favoriteLinks: many(markFavorites),
+}));
+
+export const readedRelations = relations(readed, ({ one }) => ({
+  favorite: one(favorites, {
+    fields: [readed.favoriteId],
+    references: [favorites.id],
+  }),
+}));
+
+export const markFavoritesRelations = relations(markFavorites, ({ one }) => ({
+  mark: one(marks, {
+    fields: [markFavorites.markId],
+    references: [marks.id],
+  }),
+  favorite: one(favorites, {
+    fields: [markFavorites.favoriteId],
+    references: [favorites.id],
+  }),
+}));

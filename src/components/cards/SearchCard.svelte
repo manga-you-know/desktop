@@ -5,6 +5,7 @@
   import { cn } from "@/lib/utils";
   import { animate } from "animejs";
   import type { Favorite } from "@/types";
+  import { dbHelper } from "@/state/system.svelte";
 
   type Props = {
     manga: Favorite;
@@ -13,15 +14,14 @@
   let { manga }: Props = $props();
 
   let isInLibrary = $derived(
-    false,
-    /* dbHelper.mangasBySourceOrigin[`${suwaSource.id}::${manga.title}`] !==
-      undefined, */
+    dbHelper.mangasBySourceNSourceId[manga.source + manga.sourceId] !==
+      undefined,
   );
 </script>
 
 <button
   class={cn(
-    "border-secondary bg-secondary/50 group/card relative z-0 flex h-[23.75rem] w-64 cursor-pointer flex-col gap-2 overflow-hidden rounded-xl border p-0.5",
+    "group/card relative z-0 flex h-[23.75rem] w-64 cursor-pointer flex-col gap-2 overflow-hidden rounded-xl border border-secondary bg-secondary/50 p-0.5",
     isInLibrary && "fetch-card",
   )}
   onclick={() => {
@@ -38,7 +38,7 @@
   <Image class="h-[23.75rem] w-64 rounded-lg object-cover" src={manga.cover} />
   <div
     class={cn(
-      "bg-secondary text-primary absolute top-0 left-0 flex h-9 items-center justify-center rounded-br-xl p-1 transition-all duration-400",
+      "absolute left-0 top-0 flex h-9 items-center justify-center rounded-br-xl bg-secondary p-1 text-primary transition-all duration-400",
       isInLibrary ? "translate-x-0" : "-translate-x-10",
     )}
   >
@@ -46,7 +46,7 @@
   </div>
   <div
     class={cn(
-      "absolute top-1 right-1 flex w-[6.25rem] translate-x-[6.75rem] flex-col items-end gap-0.5 transition-all duration-400 group-hover/card:translate-x-0",
+      "absolute right-1 top-1 flex w-[6.25rem] translate-x-[6.75rem] flex-col items-end gap-0.5 transition-all duration-400 group-hover/card:translate-x-0",
       // isInLibrary ? "w-[6.25rem] translate-x-[6.75rem]" : "w-18 translate-x-19",
     )}
   >
@@ -106,9 +106,9 @@
     </Button> -->
   </div>
   <div
-    class="pointer-events-none absolute right-0 bottom-0 left-0 h-24 rounded-b-lg bg-gradient-to-t from-black/80 to-transparent"
+    class="pointer-events-none absolute bottom-0 left-0 right-0 h-24 rounded-b-lg bg-gradient-to-t from-black/80 to-transparent"
   ></div>
-  <div class="absolute right-1 bottom-1 left-1">
+  <div class="absolute bottom-1 left-1 right-1">
     <span
       class="line-clamp-3 text-start text-[13px]/4 font-semibold text-white"
     >
