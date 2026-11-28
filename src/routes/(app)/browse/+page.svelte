@@ -16,6 +16,7 @@
   import { VList } from "virtua/svelte";
   import { fade } from "svelte/transition";
   import { onMount } from "svelte";
+  import { showInLibrary } from "@/state/stored.svelte";
 
   type Result = {
     mangas: Favorite[];
@@ -172,13 +173,13 @@
   });
 </script>
 
-<div class="flex h-full flex-col overflow-hidden mr-4">
-  <div class="flex gap-2 justify-center p-2">
+<div class="mr-4 flex h-full flex-col overflow-hidden">
+  <div class="flex justify-center gap-2 p-2">
     <Badge class="min-w-12 justify-center" variant="outline">
       <ScrollingValue value={filteredManga.length} />
     </Badge>
     <div
-      class="rounded-xl flex items-center pl-3 pr-0.5 border border-secondary bg-background/30 hover:bg-secondary/50 dark:text-slate-200 transition-all duration-300"
+      class="flex items-center rounded-xl border border-secondary bg-background/30 pl-3 pr-0.5 transition-all duration-300 hover:bg-secondary/50 dark:text-slate-200"
     >
       <Icon
         class={cn(
@@ -204,15 +205,21 @@
 
     <SelectSource onChange={() => search()} />
   </div>
-  <div class="flex gap-2 justify-center p-2">
-    <Button variant="outline">
-      <Checkbox />
+  <div class="flex justify-center gap-2 p-2">
+    <Button
+      class="px-3"
+      variant="outline"
+      onclick={() => {
+        showInLibrary.set(!showInLibrary.value);
+      }}
+    >
+      <Checkbox class="pointer-events-none" checked={showInLibrary.value} />
       Show in library
     </Button>
     <Button variant="outline">
       <!-- <Switch /> -->
       <!-- <Checkbox /> -->
-      <Label class="!text-red-500 text-md font-bold">NSFW</Label>
+      <Label class="text-md font-bold !text-red-500">NSFW</Label>
     </Button>
   </div>
   <div
@@ -222,7 +229,7 @@
   >
     <VList
       class={cn(
-        "scrollbar flex w-full scrollbar-thin items-center justify-center scroll-smooth",
+        "scrollbar scrollbar-thin flex w-full items-center justify-center scroll-smooth",
         rowedMangas.length === 0 && "!h-0",
       )}
       id="div-mangas"
@@ -242,7 +249,7 @@
               {#each { length: itemsPerRow - row.length }}
                 {#if searchState === "loading"}
                   <div
-                    class="bg-secondary flex h-[23.75rem] w-64 animate-pulse items-center justify-center rounded-xl p-0.5"
+                    class="flex h-[23.75rem] w-64 animate-pulse items-center justify-center rounded-xl bg-secondary p-0.5"
                     in:fade
                   >
                     <Icon
@@ -261,7 +268,7 @@
           <div class="mb-0.5 flex w-full justify-center gap-0.5">
             {#each { length: itemsPerRow }, i (i)}
               <div
-                class="bg-secondary flex h-[23.75rem] w-64 animate-pulse items-center justify-center rounded-xl p-0.5"
+                class="flex h-[23.75rem] w-64 animate-pulse items-center justify-center rounded-xl bg-secondary p-0.5"
                 in:fade
               >
                 <Icon
@@ -282,7 +289,7 @@
               lastPage?.hasNextPage &&
               index === rowedMangas.length - 1
               ? "mt-4 h-fit opacity-100 transition-opacity duration-400"
-              : "h-0 opacity-0 pointer-events-none",
+              : "pointer-events-none h-0 opacity-0",
           )}
         >
           <Button onclick={() => search(true)}>
