@@ -273,64 +273,67 @@ export async function stopDiscordPresence() {
 }
 
 export async function createTray() {
-  // const store = await load("settings.json");
-  // if (!((await store.get("start_in_tray")) ?? false)) {
-  //   currentWindow.show();
-  //   currentWindow.setFocus();
-  // }
-  // const exists = await TrayIcon.getById("myk-tray");
-  // if (exists !== null) {
-  //   return;
-  // }
-  // const menu = await Menu.new({
-  //   items: [
-  //     {
-  //       id: "open",
-  //       text: "Open",
-  //       action: async () => {
-  //         await currentWindow.show();
-  //         await currentWindow.unminimize();
-  //         await currentWindow.setFocus();
-  //       },
-  //     },
-  //     {
-  //       id: "hide",
-  //       text: "Hide",
-  //       action: async () => {
-  //         await currentWindow.hide();
-  //       },
-  //     }, {
-  //       id: "count",
-  //       text: "All readed!",
-  //       action: async () => {
-  //         goto("/favorites")
-  //         await currentWindow.show();
-  //         await currentWindow.unminimize()
-  //         await currentWindow.setFocus();
-  //       }
-  //     },
-  //     {
-  //       id: "quit",
-  //       text: "Quit",
-  //       action: destroyEverything
-  //     },
-  //   ],
-  // });
-  // const options = {
-  //   id: "myk-tray",
-  //   icon: (await defaultWindowIcon()) ?? "/icon.png",
-  //   tooltip: "All readed!",
-  //   menu: menu,
-  //   menuOnLeftClick: false,
-  //   action: async (e: TrayIconEvent) => {
-  //     if (e.type === "DoubleClick") {
-  //       await currentWindow.show();
-  //       await currentWindow.unminimize()
-  //       await currentWindow.setFocus();
-  //     }
-  //   },
-  // };
-  // await TrayIcon.new(options);
+  const store = await load("settings.json");
+  if (!((await store.get("start_in_tray")) ?? false)) {
+    currentWindow.show();
+    currentWindow.setFocus();
+  }
+  const exists = await TrayIcon.getById("MangaYouKnow");
+  if (exists !== null) {
+    return;
+  }
+  const menu = await Menu.new({
+    items: [
+      {
+        id: "open",
+        text: "Open",
+        action: async () => {
+          await currentWindow.show();
+          await currentWindow.unminimize();
+          await currentWindow.setFocus();
+        },
+      },
+      {
+        id: "hide",
+        text: "Hide",
+        action: async () => {
+          await currentWindow.hide();
+        },
+      },
+      {
+        id: "count",
+        text: "All readed!",
+
+        action: async () => {
+          goto("/favorites");
+          await currentWindow.show();
+          await currentWindow.unminimize();
+          await currentWindow.setFocus();
+        },
+      },
+      {
+        id: "quit",
+        text: "Quit",
+        action: destroyEverything,
+      },
+    ],
+  });
+  const options = {
+    id: "MangaYouKnow",
+    icon: (await defaultWindowIcon()) ?? "/icon.png",
+    tooltip: "All readed!",
+
+    menu: menu,
+    menuOnLeftClick: false,
+    action: async (e: TrayIconEvent) => {
+      if (e.type === "DoubleClick") {
+        await currentWindow.show();
+        await currentWindow.unminimize();
+        await currentWindow.setFocus();
+      }
+    },
+  };
+  await TrayIcon.new(options);
 }
 
 export async function setCountTray(value: number) {

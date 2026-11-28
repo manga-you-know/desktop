@@ -1,6 +1,13 @@
 <script lang="ts">
   import { SearchCard, SelectSource } from "@/components";
-  import { Badge, Button, Input } from "@/lib/components";
+  import {
+    Badge,
+    Button,
+    Checkbox,
+    Input,
+    Label,
+    Switch,
+  } from "@/lib/components";
   import { cn } from "@/lib/utils";
   import { downloadManager, openSearch, selectedSource } from "@/store";
   import Icon from "@iconify/svelte";
@@ -123,7 +130,7 @@
     }, 400);
   };
 
-  $effect(() => {
+  /* $effect(() => {
     if (
       rowedMangas.length < 3 &&
       results.length < 100 &&
@@ -137,7 +144,7 @@
     if (selectedSource && results.length === 0 && searchState === "idle") {
       search(false);
     }
-  });
+  }); */
 
   $effect(() => {
     if (!sentinel || !scrollContainer) return;
@@ -197,7 +204,17 @@
 
     <SelectSource onChange={() => search()} />
   </div>
-
+  <div class="flex gap-2 justify-center p-2">
+    <Button variant="outline">
+      <Checkbox />
+      Show in library
+    </Button>
+    <Button variant="outline">
+      <!-- <Switch /> -->
+      <!-- <Checkbox /> -->
+      <Label class="!text-red-500 text-md font-bold">NSFW</Label>
+    </Button>
+  </div>
   <div
     class="flex h-full w-full items-start justify-center gap-5 scroll-smooth p-1"
     bind:this={scrollContainer}

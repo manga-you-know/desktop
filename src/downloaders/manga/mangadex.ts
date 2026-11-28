@@ -16,7 +16,7 @@ export class MangaDexDl implements MangaDl {
     const response = await fetch(
       `${this.apiUrl}/manga?includes[]=cover_art&order[relevance]=desc&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic&title=${encodeURIComponent(
         query,
-      )}&limit=20&offset=${page - 1}`,
+      )}&limit=20&offset=${(page - 1) * 20}`,
     );
     if (!response || !response.ok) {
       throw new Error(`Failed to search ${query} ${response.status}`);

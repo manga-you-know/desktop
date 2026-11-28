@@ -38,7 +38,7 @@ export class TCBScansDl implements MangaDl {
     this.getMangas = memoize(this.getMangas);
   }
 
-  getMangaById(id: string): Promise<Favorite> {
+  getMangaById(_id: string): Promise<Favorite> {
     throw new Error("Method not implemented.");
   }
 
@@ -50,7 +50,7 @@ export class TCBScansDl implements MangaDl {
       throw new Error(`Failed to get mangas ${response.status}`);
     }
     const text = await response.text();
-    const $ = cheerio.load(text); // Use Cheerio to load the HTML
+    const $ = cheerio.load(text);
     const mangas: Favorite[] = [];
 
     $('a[href*="/mangas"]').each((_, a) => {

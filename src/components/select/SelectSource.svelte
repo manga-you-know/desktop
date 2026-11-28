@@ -106,7 +106,7 @@
               {#each mSources as source}
                 <Command.Item
                   class={cn(
-                    "flex justify-between gap-1 font-semibold hover:!bg-slate-400 cursor-pointer pr-4 dark:hover:!bg-secondary/50 ",
+                    "flex justify-between gap-1 font-semibold hover:!bg-slate-400 cursor-pointer pr-4 dark:hover:!bg-secondary/50 aria-selected:bg-gray-400 dark:aria-selected:bg-inherit",
                     /* source.name === $selectedSource
                       ? "!bg-gray-300 dark:!bg-secondary"
                       : "aria-selected:bg-gray-400 dark:aria-selected:bg-inherit", */

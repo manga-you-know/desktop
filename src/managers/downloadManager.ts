@@ -129,21 +129,29 @@ export class DownloadManager {
     query: string,
     source: string,
     page: number = 1,
-    prefetchOthers = false,
-  ): Promise<{
-    mangas: Favorite[];
-    hasNextPage: boolean;
-  }> {
+    // prefetchOthers = false,
+  ): Promise<
+    | {
+      mangas: Favorite[];
+      hasNextPage: boolean;
+    }
+    | {
+      mangas: Favorite[];
+      error: boolean;
+      message: string;
+    }
+  > {
     try {
       const sourceDl = this.getSource(source);
       const results = await sourceDl.search(query, page);
       // if (prefetchOthers) this.prefetchSearch(query, source);
       return results;
     } catch (e) {
-      console.log(e);
       return {
         mangas: [],
-        hasNextPage: false,
+        error: true,
+        //@ts-ignore
+        message: e,
       };
     }
   }

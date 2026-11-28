@@ -1,15 +1,15 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { lastPage } from "@/store";
-  import { getCurrentWindow, Effect } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
 
-  const window = getCurrentWindow();
+  const routes = ["panels/", "favorites/", "browse/", "library/"];
+
   onMount(() => {
-    if (window.label === "main") {
+    if (routes.includes($lastPage)) {
       goto($lastPage);
     } else {
-      goto("/notificator");
+      goto("browse/");
     }
   });
 </script>
