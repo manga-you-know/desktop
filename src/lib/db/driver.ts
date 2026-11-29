@@ -16,7 +16,12 @@ export type SelectQueryResult = {
 // export const sqlite = await Database.load("sqlite:test.db");
 
 export async function getDb() {
-  return await Database.load(`sqlite:${DATABASE_NAME}`);
+  try {
+    return await Database.load(`sqlite:${DATABASE_NAME}`);
+  } catch (e) {
+    console.log("COULDNT LOADD DB", e);
+    return await Database.load(`sqlite:${DATABASE_NAME}`);
+  }
 }
 
 /**

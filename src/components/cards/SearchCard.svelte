@@ -5,7 +5,8 @@
   import { cn } from "@/lib/utils";
   import { animate } from "animejs";
   import type { Favorite } from "@/types";
-  import { dbHelper } from "@/state/system.svelte";
+  import { dbHelper, mangaOpen } from "@/state/system.svelte";
+  import { showInLibrary } from "@/state/stored.svelte";
 
   type Props = {
     manga: Favorite;
@@ -25,7 +26,7 @@
     isInLibrary && "fetch-card",
   )}
   onclick={() => {
-    // currentMangaTab.value = "read";
+    mangaOpen.open(manga);
     /* const key = `${suwaSource.id}::${manga.title}`;
     if (isInLibrary) {
       openedMangas.value[key] = { db: dbHelper.mangasBySourceOrigin[key] };
@@ -51,7 +52,7 @@
     )}
   >
     <Button
-      class="h-8 justify-between gap-2 rounded-lg pl-2 backdrop-blur-sm"
+      class="h-8 justify-between gap-2 rounded-lg pl-2 font-semibold backdrop-blur-sm"
       variant="outline"
       onclick={async (e) => {
         e.stopPropagation();
@@ -67,14 +68,14 @@
             easing: "easeOutQuad",
           });
           // await dbHelper.addSource(manga, suwaSource, { refresh: false });
-          /* if (hideOnLibrary.value) {
+          if (showInLibrary.value) {
             await animate(parent, {
               opacity: [1, 0.5, 0],
               translateX: -40,
               duration: 500,
               easing: "easeInQuad",
             });
-          } */
+          }
         }
         animate(parent, {
           filter: isInLibrary

@@ -1,20 +1,23 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type } from "@tauri-apps/plugin-os";
 import { load, Store } from "@tauri-apps/plugin-store";
+import type { RouteId } from "$app/types";
 
 let settingsStore: Store | null = null;
 let serverStore: Store | null = null;
+let navigationStore: Store | null = null;
 let cacheStore: Store | null = null;
 let fetchedStore: Store | null = null;
 let defaultData: Record<string, any> = null!;
 let loadingPromise: Promise<Record<string, any>> | null = null;
 // const window = getCurrentWindow();
 
-type StoreKey = "settings" | "server" | "cache" | "fetched";
+type StoreKey = "settings" | "navigation" | "server" | "cache" | "fetched";
 
 const stores: Record<StoreKey, Store | null> = {
   settings: settingsStore,
   server: serverStore,
+  navigation: navigationStore,
   cache: cacheStore,
   fetched: fetchedStore,
 };
@@ -120,10 +123,16 @@ class StoredState<T> {
   };
 }
 
-// pages
+// Navigation
 
 export const showInLibrary = new StoredState<boolean>({
   key: "show_in_library",
   defaultValue: true,
-  store: "settings",
+  store: "navigation",
+});
+
+export const lastPage = new StoredState<string>({
+  key: "last_page",
+  defaultValue: "/browse",
+  store: "navigation",
 });

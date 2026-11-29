@@ -1,18 +1,14 @@
 <script lang="ts">
   import { Sidebar as SidebarProv } from "@/lib/components";
   import { Sidebar, BottomNavigation } from "@/components";
-  import {
-    customTitlebar,
-    lastPage,
-    sidebarBehavior,
-    sidebarSide,
-  } from "@/store";
+  import { customTitlebar, sidebarBehavior, sidebarSide } from "@/store";
   import { page } from "$app/state";
   import { fly } from "svelte/transition";
   import { saveSettings } from "@/functions";
   import { IS_MOBILE } from "@/constants";
   import { IsMobile } from "@/lib/hooks";
   import { cn } from "@/lib/utils";
+  import { lastPage } from "@/state/stored.svelte";
 
   type PageId = "favorites" | "library" | "browse" | "panels";
 
@@ -44,8 +40,7 @@
       runBoth === 2 &&
       !(currentId.includes("reader") && currentId.includes("player"))
     ) {
-      lastPage.set("/" + currentId);
-      saveSettings();
+      lastPage.set(currentId + "/");
       runBoth = 0;
     }
     if (currentPos > lastPos) {
@@ -59,7 +54,7 @@
 </script>
 
 {#if !isMobile}
-  <div class="w-full flex select-none overflow-hidden relative">
+  <div class="relative flex w-full select-none overflow-hidden">
     <SidebarProv.Provider class="h-full" open={$sidebarBehavior === "expand"}>
       <Sidebar variant="inset" />
       <SidebarProv.Inset class={cn("p-2")}>
@@ -67,13 +62,13 @@
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
           <div
             class={cn(
-              "w-full absolute pb-5",
+              "absolute w-full pb-5",
               $customTitlebar ? "h-[calc(100vh-2.8rem)]" : "h-[99vh]",
             )}
             in:fly={{
               y: getTransitionY(
                 getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
-                getPageId($lastPage.replace("/", "")),
+                getPageId(lastPage.value.replace("/", "")),
                 true,
               ),
               duration: 300,
@@ -81,7 +76,7 @@
             out:fly={{
               y: getTransitionY(
                 getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
-                getPageId($lastPage.replace("/", "")),
+                getPageId(lastPage.value.replace("/", "")),
                 false,
               ),
               duration: 300,
@@ -97,15 +92,15 @@
   <SidebarProv.Provider class="h-full!" open={false} controlledOpen>
     <Sidebar variant="floating" />
     <div
-      class="dark:bg-background !w-screen !h-screen !max-h-screen flex flex-col justify-end select-none !overflow-hidden"
+      class="flex !h-screen !max-h-screen !w-screen select-none flex-col justify-end !overflow-hidden dark:bg-background"
     >
       {#key page.route.id}
         <div
-          class="!h-[90vh] !max-h-[90vh] !max-w-screen absolute pb-5 mb-20"
+          class="!max-w-screen absolute mb-20 !h-[90vh] !max-h-[90vh] pb-5"
           in:fly={{
             x: getTransitionY(
               getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
-              getPageId($lastPage.replace("/", "")),
+              getPageId(lastPage.value.replace("/", "")),
               true,
             ),
             duration: 300,
@@ -113,7 +108,7 @@
           out:fly={{
             x: getTransitionY(
               getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
-              getPageId($lastPage.replace("/", "")),
+              getPageId(lastPage.value.replace("/", "")),
               false,
             ),
             duration: 300,

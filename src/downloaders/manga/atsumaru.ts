@@ -52,9 +52,7 @@ export class AtsumaruDl implements MangaDl {
       `${this.baseUrl}/collections/manga/documents/search?q=${query.length > 0 ? query : "*"}&limit=${BROWSE_LIMIT}&offset=${(page - 1) * BROWSE_LIMIT}&query_by=title,englishTitle,otherNames,authors&query_by_weights=4,3,2,1&include_fields=id,title,englishTitle,poster,authors,synopsis,status,tags&num_typos=4,3,2,1`,
     );
     if (response.status !== 200) {
-      throw new Error(
-        `Search failed with query: ${query} and status: ${response.status}`,
-      );
+      throw new Error(`Status code: ${response.status}\n${response.body}`);
     }
     const responseJson: {
       found: number;

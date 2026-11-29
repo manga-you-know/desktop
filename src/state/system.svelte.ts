@@ -1,6 +1,6 @@
 import type { Favorite } from "@/types";
 import { OpenedObject, ValueState } from "./classes.svelte";
-import { db } from "@/lib/lib";
+import { db } from "@/lib/db";
 
 /* export const openedMangas = new ValueState<Record<string, Favorite>>({
   value: {},

@@ -1,4 +1,4 @@
-import type { favorites } from "@/lib/lib";
+import type { favorites } from "@/lib/db";
 // import type { Chapter, Mark } from "@/types";
 
 /* export interface Favorite {

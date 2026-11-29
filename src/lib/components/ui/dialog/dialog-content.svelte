@@ -58,7 +58,7 @@
     bind:ref
     class={cn(
       "filter-effects",
-      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-75 data-[state=open]:zoom-in-75 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] bg-secondary/40 dark:bg-accent/50 fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-0.5 border-accent outline-none ring-0 focus-visible:outline-none focus-visible:ring-0 p-6 shadow-lg rounded-3xl duration-300 backdrop-blur-sm",
+      "border-0.5 fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-3xl border border-accent bg-secondary/60 p-6 shadow-lg outline-none ring-0 backdrop-blur-sm duration-300 focus-visible:outline-none focus-visible:ring-0 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-75 data-[state=open]:zoom-in-75 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] dark:bg-accent/70",
       $theme === "dark" && "dark",
       $blackWhiteMode && "grayscale",
       className,
@@ -69,7 +69,7 @@
     {@render children?.()}
     {#if closeButton}
       <DialogPrimitive.Close
-        class="ring-offset-background focus:ring-ring absolute right-4 top-4 rounded-xl opacity-70 transition-opacity hover:opacity-100 focus:outline-none disabled:pointer-events-none dark:text-white"
+        class="absolute right-4 top-4 rounded-xl opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-ring disabled:pointer-events-none dark:text-white"
         tabindex={-1}
       >
         <X class="size-5" />

@@ -212,7 +212,7 @@
   </div>
   <div class="flex justify-center gap-2 p-2">
     <Button
-      class="px-3"
+      class="px-3 font-semibold"
       variant="outline"
       onclick={async (e) => {
         animate(e.currentTarget, {
@@ -253,10 +253,34 @@
     </Button>
   </div>
   <div
-    class="flex h-full w-full items-start justify-center gap-5 scroll-smooth p-1"
+    class="parent flex h-full w-full items-start justify-center gap-5 scroll-smooth p-1"
     bind:this={scrollContainer}
     bind:clientWidth={divWidth}
   >
+    {#if searchState === "error" && results.length === 0}
+      <div
+        class="text-md absolute flex w-full justify-center px-10 pt-12 text-primary"
+      >
+        {lastPage?.message}
+      </div>
+    {/if}
+    <div class="absolute flex w-full justify-end pr-8 pt-12">
+      <Button
+        class={cn(
+          "w-13 z-[1] h-12 opacity-100 backdrop-blur-sm transition-opacity duration-500",
+          divOffset < 400 && "pointer-events-none opacity-0",
+        )}
+        variant="outline"
+        onclick={() => {
+          document.getElementById("div-mangas")?.scrollTo({
+            top: 0,
+            behavior: "smooth",
+          });
+        }}
+      >
+        <Icon class="size-5!" icon="lucide:arrow-up-from-dot" />
+      </Button>
+    </div>
     <VList
       class={cn(
         "scrollbar scrollbar-thin flex w-full items-center justify-center scroll-smooth",

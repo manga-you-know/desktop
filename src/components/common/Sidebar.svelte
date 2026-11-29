@@ -48,7 +48,7 @@
     {
       name: "Library",
       path: "/library",
-      icon: "lucide:book-marked",
+      icon: "lucide:book-open",
     },
     {
       name: "Browse",
@@ -121,7 +121,7 @@
 </script>
 
 <Sidebar.Root
-  class={cn("px-0 pb-0 border-0", $customTitlebar && "pt-7")}
+  class={cn("border-0 px-0 pb-0", $customTitlebar && "pt-7")}
   {variant}
   side={$sidebarSide}
   collapsible="icon"
@@ -130,10 +130,10 @@
     <Sidebar.Group>
       <!-- <Sidebar.GroupLabel>Pages</Sidebar.GroupLabel> -->
       <Sidebar.GroupContent>
-        <Sidebar.Menu class="flex flex-col gap-2 relative">
+        <Sidebar.Menu class="relative flex flex-col gap-2">
           <Sidebar.MenuButton
             class={cn(
-              "absolute transition-translate duration-300",
+              "transition-translate absolute duration-300",
               page.url.pathname === "/favorites" && "translate-y-0",
               page.url.pathname === "/library" && "translate-y-14",
               page.url.pathname === "/browse" && "translate-y-28",
@@ -161,7 +161,7 @@
                 {#if item.path !== "/favorites" || favoritesWithChapters.length === 0}
                   <Icon
                     class={cn(
-                      "!size-5 -ml-[5px] transition-transform duration-500",
+                      "-ml-[5px] !size-5 transition-transform duration-500",
                       item.path === "/favorites" &&
                         page.url.pathname === item.path &&
                         "rotate-[calc(145deg*2)]",
@@ -180,7 +180,7 @@
                   >
                     <Icon
                       class={cn(
-                        "!size-5 -ml-[5px] transition-transform duration-400",
+                        "-ml-[5px] !size-5 transition-transform duration-400",
                         page.url.pathname === item.path &&
                           "rotate-[calc(145deg*2)]",
                       )}
@@ -192,8 +192,10 @@
                   class={cn(
                     "cursor-pointer transition-all",
                     page.url.pathname === item.path && "!text-sidebar",
-                  )}>{item.name}</Label
+                  )}
                 >
+                  {item.name}
+                </Label>
               </Sidebar.MenuButton>
             </Sidebar.MenuItem>
           {/each}
@@ -201,9 +203,9 @@
       </Sidebar.GroupContent>
     </Sidebar.Group>
   </Sidebar.Header>
-  <Separator class="bg-secondary w-[95%]" />
+  <Separator class="w-[95%] bg-secondary" />
   <Sidebar.Content
-    class="-ml-[2px] scrollbar group-data-[collapsible=icon]:[&::-webkit-scrollbar]:w-0.5 [&::-webkit-scrollbar]:w-2"
+    class="scrollbar -ml-[2px] [&::-webkit-scrollbar]:w-2 group-data-[collapsible=icon]:[&::-webkit-scrollbar]:w-0.5"
   >
     <Sidebar.Group>
       <Sidebar.GroupContent>
@@ -224,15 +226,17 @@
               tabindex={-1}
             >
               <Icon
-                class="!size-5 -ml-[4px]"
+                class="-ml-[4px] !size-5"
                 icon={$openTag ? "ion:bookmarks" : "ion:bookmarks-outline"}
               />
               <Label
                 class={cn(
                   "cursor-pointer transition-all",
                   $openTag && "!text-sidebar",
-                )}>Tags</Label
+                )}
               >
+                Tags
+              </Label>
             </Sidebar.MenuButton>
           </Sidebar.MenuItem>
           <Sidebar.MenuItem class="hidden">
@@ -251,14 +255,16 @@
             >
               <Icon
                 icon={$openAdd ? "typcn:plus" : "typcn:plus-outline"}
-                class="!size-7 -ml-[2px] "
+                class="-ml-[2px] !size-7 "
               />
               <Label
                 class={cn(
                   "cursor-pointer transition-all",
                   $openAdd && "!text-sidebar",
-                )}>Add</Label
+                )}
               >
+                Add
+              </Label>
             </Sidebar.MenuButton>
           </Sidebar.MenuItem>
         </Sidebar.Menu>
@@ -314,7 +320,7 @@
           >
             <Icon
               class={cn(
-                " !size-7 -ml-[14px] group-data-[collapsible=icon]:-ml-[10px] transition-all duration-500",
+                " -ml-[14px] !size-7 transition-all duration-500 group-data-[collapsible=icon]:-ml-[10px]",
                 $openSettings && "rotate-180",
               )}
               icon={$openSettings
@@ -333,7 +339,7 @@
         </Sidebar.MenuItem>
         <Sidebar.MenuItem class="group-data-[collapsible=icon]:ssmh:hidden">
           <Sidebar.MenuButton
-            class="size-10 relative"
+            class="relative size-10"
             onclick={(e) => {
               e.currentTarget.blur();
               $theme = $theme === "dark" ? "light" : "dark";
@@ -343,19 +349,19 @@
           >
             <Icon
               class={cn(
-                "absolute !size-7 left-1.5 group-data-[collapsible=icon]:left-2.5 transition-all duration-500",
+                "absolute left-1.5 !size-7 transition-all duration-500 group-data-[collapsible=icon]:left-2.5",
                 $theme === "dark"
                   ? "opacity-100"
-                  : "opacity-0 scale-0 rotate-180",
+                  : "rotate-180 scale-0 opacity-0",
               )}
               icon="material-symbols:sunny-outline-rounded"
             />
             <Icon
               class={cn(
-                "absolute !size-7 left-1.5 group-data-[collapsible=icon]:left-2.5 transition-all duration-500",
+                "absolute left-1.5 !size-7 transition-all duration-500 group-data-[collapsible=icon]:left-2.5",
                 $theme === "light"
                   ? "opacity-100"
-                  : "opacity-0 scale-0 -rotate-180",
+                  : "-rotate-180 scale-0 opacity-0",
               )}
               icon="material-symbols:dark-mode-outline"
             />
@@ -366,25 +372,25 @@
     </Sidebar.GroupContent>
   </Sidebar.Group>
   <Sidebar.Footer
-    class="flex items-center overflow-hidden ml-1 mt-0 ssmh:-mt-3"
+    class="ml-1 mt-0 flex items-center overflow-hidden ssmh:-mt-3"
   >
     <!-- <Avatar  src="/icon.png" fallbackText="MYK" /> -->
     <Sidebar.MenuItem>
       <Sidebar.MenuButton
         onclick={rotateImage}
         onwheel={rotateImage}
-        class="hover:bg-transparent transition-all"
+        class="transition-all hover:bg-transparent"
       >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <img
           bind:this={imgElement}
-          class="!size-9 min-w-9 group-data-[collapsible=icon]:-ml-4 ml-0"
+          class="ml-0 !size-9 min-w-9 group-data-[collapsible=icon]:-ml-4"
           draggable={false}
           src="/icon.png"
           alt="icon"
         />
-        <Label class="text-nowrap cursor-pointer">漫画君知る</Label>
+        <Label class="cursor-pointer text-nowrap">漫画君知る</Label>
       </Sidebar.MenuButton>
     </Sidebar.MenuItem>
   </Sidebar.Footer>

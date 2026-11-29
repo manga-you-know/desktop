@@ -7,17 +7,12 @@ mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    /*   let migrations = vec![migration {
+    let migrations = vec![Migration {
         version: 1,
-        description: "add first migration",
-        sql: include_str!("../migrations/0000_dazzling_nitro.sql"),
-        kind: migrationkind::up,
+        description: "Init migration",
+        sql: include_str!("../migrations/0000_init.sql"),
+        kind: MigrationKind::Up,
     }];
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                // .add_migrations("sqlite:database.db", migrations)
-                .build(),
-        ) */
     #[cfg(target_os = "linux")]
     let runtime = tauri_runtime_cef::Cef::default();
 
@@ -32,7 +27,11 @@ pub fn run() {
             get_data,
             get_base64_image
         ])
-        .plugin(tauri_plugin_sql::Builder::default().build())
+        .plugin(
+            tauri_plugin_sql::Builder::default()
+                .add_migrations("sqlite:data.db", migrations)
+                .build(),
+        )
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())

@@ -1,15 +1,15 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { lastPage } from "@/store";
+  import { lastPage } from "@/state/stored.svelte";
   import { onMount } from "svelte";
 
-  const routes = ["panels/", "favorites/", "browse/", "library/"];
+  const routes = ["/panels", "/favorites", "/browse", "/library"];
 
   onMount(() => {
-    if (routes.includes($lastPage)) {
-      goto($lastPage);
+    if (routes.includes(lastPage.value)) {
+      goto(lastPage.value);
     } else {
-      goto("browse/");
+      goto("/browse");
     }
   });
 </script>

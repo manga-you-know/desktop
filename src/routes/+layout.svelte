@@ -63,6 +63,7 @@
   import { exit } from "@tauri-apps/plugin-process";
   import { addCollection } from "@iconify/svelte";
   import lucide from "@iconify-json/lucide/icons.json";
+  import OpenManga from "./(app)/OpenManga.svelte";
 
   addCollection(lucide);
 
@@ -179,7 +180,7 @@
 <link href="https://fonts.cdnfonts.com/css/minecraftia" rel="stylesheet" />
 <div
   class={cn(
-    "text-black dark:text-white border-background",
+    "border-background text-black dark:text-white",
     $theme === "dark" && "dark",
   )}
 >
@@ -196,12 +197,13 @@
   <Update />
   <EditTags />
   <PatchNotes />
+  <OpenManga />
   {#if IS_MOBILE}
     {@render children?.()}
   {:else}
     <div
       class={cn(
-        "fixed z-[999] pointer-events-none w-screen h-screen transition-colors duration-300",
+        "pointer-events-none fixed z-[999] h-screen w-screen transition-colors duration-300",
         $useFilter &&
           (!$filterReader || page.route.id?.startsWith("/reader")) &&
           $filter,
@@ -216,7 +218,7 @@
     >
       <div
         class={cn(
-          "w-screen h-screen filter-effects",
+          "filter-effects h-screen w-screen",
           $blackWhiteMode && "!grayscale",
         )}
         style="--contrast: {$contrast}; --brightness: {$brightness}; --saturation: {$saturation}; --sepia: {$sepia};"
