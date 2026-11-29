@@ -3,6 +3,7 @@ import { load } from "cheerio";
 import type { MangaDl } from "@/interfaces";
 import type { Favorite, Chapter } from "@/types";
 import { getSlug } from "@/utils";
+import type { NewFavorite } from "@/types/favorite";
 
 export class AtsumaruDl implements MangaDl {
   baseUrl = "https://atsu.moe";
@@ -67,7 +68,7 @@ export class AtsumaruDl implements MangaDl {
         };
       }[];
     } = await response.json();
-    const results: Favorite[] = [];
+    const results: NewFavorite[] = [];
     responseJson.hits.forEach((item) => {
       results.push({
         id: -1,

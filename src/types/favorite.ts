@@ -26,3 +26,4 @@ import type { favorites } from "@/lib/db";
 } */
 
 export type Favorite = typeof favorites.$inferSelect;
+export type NewFavorite = typeof favorites.$inferInsert;

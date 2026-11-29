@@ -3,6 +3,7 @@ import * as cheerio from "cheerio";
 import { memoize } from "lodash";
 import type { MangaDl } from "@/interfaces";
 import type { Favorite, Chapter, Language } from "@/types";
+import type { NewFavorite } from "@/types/favorite";
 
 export class TCBScansDl implements MangaDl {
   baseUrl = "https://tcbonepiecechapters.com/";
@@ -42,7 +43,7 @@ export class TCBScansDl implements MangaDl {
     throw new Error("Method not implemented.");
   }
 
-  async getMangas(): Promise<Favorite[]> {
+  async getMangas(): Promise<NewFavorite[]> {
     const response = await fetch(`${this.baseUrl}projects`, {
       headers: this.headers,
     });
@@ -51,13 +52,12 @@ export class TCBScansDl implements MangaDl {
     }
     const text = await response.text();
     const $ = cheerio.load(text);
-    const mangas: Favorite[] = [];
+    const mangas: NewFavorite[] = [];
 
     $('a[href*="/mangas"]').each((_, a) => {
       const img = $(a).find("img");
       if (img.length) {
         mangas.push({
-          id: 0,
           name: img.attr("alt") || "",
           sourceId: $(a).attr("href")?.replace("/mangas/", "") || "",
           folderName: $(a).attr("href")?.split("/").pop() || "",
@@ -71,8 +71,8 @@ export class TCBScansDl implements MangaDl {
   }
 
   async search(query: string, _page: number = 1) {
-    const mangas: Favorite[] = await this.getMangas();
-    const sortedMangas: Favorite[] = [];
+    const mangas: NewFavorite[] = await this.getMangas();
+    const sortedMangas: NewFavorite[] = [];
     mangas.forEach((manga) => {
       if (manga.name.toLowerCase().includes(query.toLowerCase())) {
         sortedMangas.push(manga);

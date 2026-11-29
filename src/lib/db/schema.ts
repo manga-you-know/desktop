@@ -36,11 +36,7 @@ export const favorites = sqliteTable(
     type: text("type").default("manga"),
     status: text("status").default("on hold"),
     extraName: text("extra_name").default(""),
-    titleColor: text("title_color").default(""),
-    cardColor: text("card_color").default(""),
     grade: real("grade").default(0),
-    anilistId: text("anilist_id").default(""),
-    malId: text("mal_id").default(""),
     author: text("author").default("Unknow"),
     isUltraFavorite: integer("is_ultra_favorite", {
       mode: "boolean",

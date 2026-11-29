@@ -110,7 +110,6 @@ const SETTINGS_SCHEMA: Record<string, SettingConfig> = {
   language: { store: appLanguage, default: "en" },
   order_by: { store: libraryOrder, default: "id" },
   is_ascending: { store: isAscending, default: false },
-  last_page: { store: lastPage, default: "/browse" },
   use_mpv: { store: useMpv, default: false },
   close_tray: { store: closeTray, default: false },
   show_only_new: { store: showOnlyNew, default: false },

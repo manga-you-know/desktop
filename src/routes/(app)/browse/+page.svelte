@@ -17,11 +17,12 @@
   import { fade } from "svelte/transition";
   import { animate } from "animejs";
   import { onMount } from "svelte";
-  import { showInLibrary } from "@/state/stored.svelte";
+  import { searchNsfw, showInLibrary } from "@/state/stored.svelte";
   import { dbHelper } from "@/state/system.svelte";
+  import type { NewFavorite } from "@/types/favorite";
 
   type Result = {
-    mangas: Favorite[];
+    mangas: NewFavorite[];
     loading?: boolean;
     hasNextPage?: boolean;
     error?: boolean;
@@ -30,16 +31,17 @@
 
   let searchQuery = $state("");
   let resultsQuery = $state("");
-  let hideOnLibrary = $state(false);
   let fetchedMangaData = $state<Record<string, Record<number, Result>>>({});
 
-  let currentKey = $derived(`${searchQuery}::${$selectedSource}`);
+  let currentKey = $derived(
+    `${searchQuery}::${$selectedSource}::${searchNsfw.value ? "+18" : "SFW"}`,
+  );
   let pages = $derived(Object.values(fetchedMangaData[currentKey] ?? {}));
   let lastPage = $derived(pages.at(-1));
   let searchState = $derived<"idle" | "loading" | "error">(
     lastPage?.error ? "error" : lastPage?.loading ? "loading" : "idle",
   );
-  let results = $derived<Favorite[]>(pages.flatMap((p) => p.mangas) ?? []);
+  let results = $derived<NewFavorite[]>(pages.flatMap((p) => p.mangas) ?? []);
 
   // $inspect(searchState);
 
@@ -49,7 +51,7 @@
   let divWidth = $state(0);
   let divOffset = $state(0);
 
-  let filteredManga: Favorite[] = $derived(
+  let filteredManga: NewFavorite[] = $derived(
     results.filter(
       (m) =>
         m.name.toLowerCase().includes(resultsQuery.toLowerCase()) &&
@@ -64,9 +66,9 @@
 
   let itemsPerRow = $derived(Math.floor(divWidth / CARD_WIDTH));
 
-  let rowedMangas: Favorite[][] = $derived.by(() => {
+  let rowedMangas: NewFavorite[][] = $derived.by(() => {
     if (!scrollContainer || divWidth < CARD_WIDTH) return [filteredManga];
-    return filteredManga.reduce((acc: Favorite[][], _, i) => {
+    return filteredManga.reduce((acc: NewFavorite[][], _, i) => {
       if (i % itemsPerRow === 0)
         acc.push(filteredManga.slice(i, i + itemsPerRow));
       return acc;
@@ -93,7 +95,7 @@
       hasNextPage: false,
     };
     await $downloadManager
-      .search(searchQuery, $selectedSource, page)
+      .search(searchQuery, $selectedSource, page, searchNsfw.value)
       .then((data) => {
         fetchedMangaData[key][page] = data;
       });
@@ -176,6 +178,11 @@
   onMount(() => {
     search();
   });
+
+  searchNsfw.onchange = (v) => {
+    console.log(v);
+    search();
+  };
 </script>
 
 <div class="mr-4 flex h-full flex-col overflow-hidden">
@@ -246,10 +253,14 @@
       <Checkbox class="pointer-events-none" checked={showInLibrary.value} />
       Show in library
     </Button>
-    <Button variant="outline">
-      <!-- <Switch /> -->
-      <!-- <Checkbox /> -->
-      <Label class="text-md font-bold !text-red-500">NSFW</Label>
+    <Button
+      variant="outline"
+      onclick={() => {
+        searchNsfw.toggle();
+      }}
+    >
+      <Checkbox class="pointer-events-none" checked={searchNsfw.value} />
+      <Label class="text-md cursor-pointer font-bold !text-red-500">NSFW</Label>
     </Button>
   </div>
   <div

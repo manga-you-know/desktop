@@ -129,6 +129,14 @@ export const showInLibrary = new StoredState<boolean>({
   key: "show_in_library",
   defaultValue: true,
   store: "navigation",
+  alternatives: [true, false],
+});
+
+export const searchNsfw = new StoredState<boolean>({
+  key: "search_nsfw",
+  defaultValue: false,
+  store: "navigation",
+  alternatives: [true, false],
 });
 
 export const lastPage = new StoredState<string>({

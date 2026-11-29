@@ -35,6 +35,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { downloadPath } from "@/store";
 import { get } from "svelte/store";
 import { join } from "@tauri-apps/api/path";
+import type { NewFavorite } from "@/types/favorite";
 
 export class DownloadManager {
   private mangaSources: { [key: string]: MangaDl } = {};
@@ -81,7 +82,7 @@ export class DownloadManager {
 
     this.search = memoize(
       this.search,
-      (query, source, page) => `${query}:${source}:${page}`,
+      (query, source, page, nsfw) => `${query}:${source}:${page}:${nsfw}`,
     );
     this.getFavoriteLanguages = memoize(this.getFavoriteLanguages);
     this.getChapters = memoizeExpiring(this._getChapters, 600);
@@ -129,21 +130,22 @@ export class DownloadManager {
     query: string,
     source: string,
     page: number = 1,
+    nsfw: boolean = false,
     // prefetchOthers = false,
   ): Promise<
     | {
-      mangas: Favorite[];
+      mangas: NewFavorite[];
       hasNextPage: boolean;
     }
     | {
-      mangas: Favorite[];
+      mangas: NewFavorite[];
       error: boolean;
       message: string;
     }
   > {
     try {
       const sourceDl = this.getSource(source);
-      const results = await sourceDl.search(query, page);
+      const results = await sourceDl.search(query, page, nsfw);
       // if (prefetchOthers) this.prefetchSearch(query, source);
       return results;
     } catch (e) {

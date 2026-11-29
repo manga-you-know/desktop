@@ -2,6 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import type { MangaDl } from "@/interfaces";
 import type { Favorite, Chapter, Language } from "@/types";
 import { LANGUAGE_LABELS } from "@/constants";
+import type { NewFavorite } from "@/types/favorite";
 
 export class MangaDexDl implements MangaDl {
   baseUrl = "https://mangadex.org";
@@ -22,7 +23,7 @@ export class MangaDexDl implements MangaDl {
       throw new Error(`Failed to search ${query} ${response.status}`);
     }
     const responseJson = await response.json();
-    const listMangas: Favorite[] = [];
+    const listMangas: NewFavorite[] = [];
     for (const manga of await responseJson.data) {
       let idFilename = "";
       for (const type of manga.relationships) {
@@ -35,7 +36,6 @@ export class MangaDexDl implements MangaDl {
         : manga.attributes.title[Object.keys(manga.attributes.title)[0]];
 
       listMangas.push({
-        id: 0,
         sourceId: manga.id,
         name: titleName,
         folderName: encodeURIComponent(titleName),

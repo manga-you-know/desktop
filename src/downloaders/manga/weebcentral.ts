@@ -2,6 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
 import type { Favorite, Chapter } from "@/types";
+import type { NewFavorite } from "@/types/favorite";
 
 export class WeebCentralDl implements MangaDl {
   baseUrl = "https://weebcentral.com";
@@ -25,7 +26,7 @@ export class WeebCentralDl implements MangaDl {
     // 'Cookie': 'cf_clearance=LbDFevuKRYdYn5hEtPE5xwwc5KYYQaUIG7obbWqy_GM-1758762111-1.2.1.1-ehfdzBn.Z_ErXtbF1B5KwJWL4I9GYM1JDpnYcioqXqoinqvpdmZ2Vnm5EFhrT6oceYhnIjGGmZwCfmz8LVPNudsulldslXYwsbisJ8tGE9jW0zSnjsEuOWskgODn72PeElj3DaJVFR8FJEhNl3AGeGx34F.bcyS5Vs3xkyGpT0cW_459bsD8Lyolya9NIVdyF_EUWQ5P8opN3ue9Nv03mcY49EEgSMYOrGzIZRoENnM'
   };
 
-  async getMangaById(mangaId: string): Promise<Favorite> {
+  async getMangaById(mangaId: string): Promise<NewFavorite> {
     const response = await fetch(`${this.baseUrl}/series/${mangaId}`, {
       headers: this.headers,
     });
@@ -72,7 +73,7 @@ export class WeebCentralDl implements MangaDl {
 
     const $ = cheerio.load(await response.text());
 
-    const mangas: Favorite[] = [];
+    const mangas: NewFavorite[] = [];
     $("article.bg-base-300").each((_, article) => {
       const aList = $(article).find("a");
       const a = aList.eq(1);
@@ -92,8 +93,6 @@ export class WeebCentralDl implements MangaDl {
     });
 
     const hasNextPage = $("button").length > 0;
-
-    console.log(hasNextPage);
 
     return {
       mangas,
