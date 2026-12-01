@@ -69,7 +69,7 @@
         <div class="flex flex-col gap-2">
           <Image
             class="h-[23.75rem] w-64 rounded-lg object-cover"
-            src={mangaOpen.value.cover}
+            src={mangaOpen.value.currentCover}
           />
           <Button
             class="text-md justify-between pl-2 pr-3"

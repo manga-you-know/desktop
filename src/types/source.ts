@@ -4,4 +4,5 @@ export type MSource = {
   language: string;
   languageLabel: string;
   iconPath: string;
+  supportsNsfw: boolean;
 };

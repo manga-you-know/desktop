@@ -1,9 +1,13 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
-import { memoize } from "lodash";
 import type { MangaDl } from "@/interfaces";
-import type { Favorite, Chapter, Language } from "@/types";
+import type { NewChapter } from "@/types/chapter";
 import type { NewFavorite } from "@/types/favorite";
+
+const SOURCE = "TCB";
+const SCANLATOR = "TCB Scans";
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CHAPTER_NUMBER_REGEX = /\d+(?:\.\d+)?$/;
 
 export class TCBScansDl implements MangaDl {
   baseUrl = "https://tcbonepiecechapters.com/";
@@ -35,93 +39,172 @@ export class TCBScansDl implements MangaDl {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
   };
 
-  constructor() {
-    this.getMangas = memoize(this.getMangas);
-  }
+  private mangaCache: { at: number; promise: Promise<NewFavorite[]> } | null =
+    null;
 
-  getMangaById(_id: string): Promise<Favorite> {
-    throw new Error("Method not implemented.");
-  }
-
-  async getMangas(): Promise<NewFavorite[]> {
-    const response = await fetch(`${this.baseUrl}projects`, {
-      headers: this.headers,
-    });
+  private async getHtml(url: string, errorMessage: string) {
+    const response = await fetch(url, { headers: this.headers });
     if (response.status !== 200) {
-      throw new Error(`Failed to get mangas ${response.status}`);
+      throw new Error(`${errorMessage} ${response.status}`);
     }
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    const mangas: NewFavorite[] = [];
+    return cheerio.load(await response.text());
+  }
 
-    $('a[href*="/mangas"]').each((_, a) => {
-      const img = $(a).find("img");
-      if (img.length) {
-        mangas.push({
-          name: img.attr("alt") || "",
-          sourceId: $(a).attr("href")?.replace("/mangas/", "") || "",
-          folderName: $(a).attr("href")?.split("/").pop() || "",
-          link: `${this.baseUrl}${$(a).attr("href")?.slice(1)}`,
-          cover: img.attr("src") || "",
-          source: "TCB",
-        });
-      }
+  private abs(href: string | undefined): string {
+    if (!href) return "";
+    try {
+      return new URL(href, this.baseUrl).toString();
+    } catch {
+      return "";
+    }
+  }
+
+  private pathId(href: string, prefix: string): string {
+    try {
+      const path = new URL(href, this.baseUrl).pathname;
+      return path.startsWith(prefix) ? path.slice(prefix.length) : "";
+    } catch {
+      return "";
+    }
+  }
+
+  private toFavorite(
+    sourceId: string,
+    name: string,
+    cover: string,
+  ): NewFavorite {
+    return {
+      id: 0,
+      name,
+      sourceId,
+      folderName: sourceId.split("/").filter(Boolean).pop() ?? sourceId,
+      link: this.abs(`/mangas/${sourceId}`),
+      currentCover: cover,
+      covers: cover ? [cover] : [],
+      source: SOURCE,
+    };
+  }
+
+  async getMangaById(mangaId: string): Promise<NewFavorite> {
+    const $ = await this.getHtml(
+      `${this.baseUrl}mangas/${mangaId}`,
+      `Failed to get manga info ${mangaId}`,
+    );
+
+    const details = $("div.order-1").first();
+    const name = details.find("h1").first().text().trim();
+    if (!name) throw new Error(`Manga not found ${mangaId}`);
+
+    const cover = this.abs(details.find("img").first().attr("src"));
+
+    return {
+      ...this.toFavorite(mangaId, name, cover),
+      description: details.find("p").first().text().trim(),
+      status: "unknown",
+      lastFetched: new Date(),
+    };
+  }
+
+  private async fetchMangas(): Promise<NewFavorite[]> {
+    const $ = await this.getHtml(
+      `${this.baseUrl}projects`,
+      "Failed to get mangas",
+    );
+
+    const mangas: NewFavorite[] = [];
+    $("div.bg-card").each((_, el) => {
+      const card = $(el);
+      const link = card.find("a[href].text-white").first();
+      const sourceId = this.pathId(link.attr("href") ?? "", "/mangas/");
+      const name = link.text().trim();
+      if (!sourceId || !name) return;
+
+      mangas.push(
+        this.toFavorite(
+          sourceId,
+          name,
+          this.abs(card.find("img").first().attr("src")),
+        ),
+      );
     });
     return mangas;
   }
 
-  async search(query: string, _page: number = 1) {
-    const mangas: NewFavorite[] = await this.getMangas();
-    const sortedMangas: NewFavorite[] = [];
-    mangas.forEach((manga) => {
-      if (manga.name.toLowerCase().includes(query.toLowerCase())) {
-        sortedMangas.push(manga);
-      }
+  getMangas(): Promise<NewFavorite[]> {
+    const now = Date.now();
+    if (this.mangaCache && now - this.mangaCache.at < CACHE_TTL_MS) {
+      return this.mangaCache.promise;
+    }
+
+    const promise = this.fetchMangas();
+    this.mangaCache = { at: now, promise };
+    promise.catch(() => {
+      if (this.mangaCache?.promise === promise) this.mangaCache = null;
     });
-    return { mangas, hasNextPage: false };
+    return promise;
   }
 
-  async getChapters(mangaId: string): Promise<Chapter[]> {
-    const response = await fetch(`${this.baseUrl}mangas/${mangaId}`, {
-      headers: this.headers,
-    });
-    if (response.status !== 200) {
-      throw new Error(`Failed to get chapters ${mangaId} ${response.status}`);
-    }
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    const chaptersList: Chapter[] = [];
+  async search(query: string, _page: number = 1) {
+    const all = await this.getMangas();
+    const q = query.trim().toLowerCase();
 
-    $("div.col-span-2 a[href]").each((_, a) => {
-      const divs = $(a).find("div");
-      chaptersList.push({
-        number: divs.eq(0).text().split(" ").pop() || "",
-        title: divs.eq(1).text() || "",
-        chapter_id: $(a).attr("href")?.replace("/chapters/", "") || "",
-        source: "TCB",
-        language: "default",
-      });
+    return {
+      mangas: q ? all.filter((m) => m.name.toLowerCase().includes(q)) : all,
+      hasNextPage: false,
+    };
+  }
+
+  async getChapters(mangaId: string): Promise<NewChapter[]> {
+    const $ = await this.getHtml(
+      `${this.baseUrl}mangas/${mangaId}`,
+      `Failed to get chapters ${mangaId}`,
+    );
+
+    const anchors = $("div.grid a[href]").toArray();
+    const total = anchors.length;
+
+    const chapters = anchors.flatMap((el, i): NewChapter[] => {
+      const a = $(el);
+      const href = this.abs(a.attr("href"));
+      const chapterId = this.pathId(href, "/chapters/");
+      if (!chapterId) return [];
+
+      const title = a.find("div.font-bold:not(.flex)").first().text().trim();
+      const description = a.find(".text-gray-500").first().text().trim();
+      const number = title.match(CHAPTER_NUMBER_REGEX)?.[0];
+
+      const base = number ? `Chapter ${number}` : title;
+
+      return [
+        {
+          sourceId: mangaId,
+          chapterId,
+          chapterTitle: description ? `${base}: ${description}` : base,
+          chapterNumber: number ?? "0",
+          language: "default",
+          scanlator: SCANLATOR,
+          realUrl: href,
+          sourceOrder: total - 1 - i,
+          uploadDate: new Date(0),
+        },
+      ];
     });
-    return chaptersList;
+
+    return chapters.reverse();
   }
 
   async getChapterImages(chapterId: string): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}chapters/${chapterId}`, {
-      headers: this.headers,
-    });
-    if (response.status !== 200) {
-      throw new Error(
-        `Failed to get chapter images ${chapterId} ${response.status}`,
-      );
-    }
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    const chapterImgs: string[] = [];
+    const $ = await this.getHtml(
+      `${this.baseUrl}chapters/${chapterId}`,
+      `Failed to get chapter images ${chapterId}`,
+    );
 
-    $("img.fixed-ratio-content[src]").each((_, img) => {
-      if ($(img).attr("src") !== undefined)
-        chapterImgs.push($(img).attr("src") ?? "");
-    });
-    return chapterImgs;
+    const scoped = $("picture img, .image-container img");
+    const images = scoped.length ? scoped : $("img.fixed-ratio-content");
+
+    return images
+      .toArray()
+      .map((img) => this.abs($(img).attr("src")))
+      .filter(Boolean);
   }
 }

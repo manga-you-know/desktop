@@ -8,53 +8,60 @@ import {
   index,
 } from "drizzle-orm/sqlite-core";
 import { relations } from "drizzle-orm";
-
-export const users = sqliteTable("user", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  email: text("email").unique(),
-  username: text("username").notNull(),
-  icon: text("icon").default("https://cdn.discordapp.com/embed/avatars/0.png"),
-  password: text("password").default(""),
-  isAuthenticated: integer("is_authenticated", { mode: "boolean" }).default(
-    false,
-  ),
-});
+import type { MangaStatus, ReadingStatus } from "@/types/status";
 
 export const favorites = sqliteTable(
   "favorite",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    userId: integer("user_id")
-      .default(1)
-      .references(() => users.id),
     name: text("name").notNull(),
     folderName: text("folder_name").notNull(),
     link: text("link").notNull(),
-    cover: text("cover").notNull(),
+    currentCover: text("cover").notNull(),
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
+    status: text("status").$type<MangaStatus>().default("unknown"),
     type: text("type").default("manga"),
-    status: text("status").default("on hold"),
-    extraName: text("extra_name").default(""),
-    grade: real("grade").default(0),
-    author: text("author").default("Unknow"),
+    covers: text("covers", { mode: "json" }).$type<string[]>().default([]),
+    readingStatus: text("reading_status")
+      .$type<ReadingStatus>()
+      .default("unknown"),
+    extraName: text("extra_name", { mode: "json" })
+      .$type<string[]>()
+      .default([]),
+    genre: text("genre", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    rating: real("grade"),
+    author: text("author"),
+    artist: text("artist"),
     isUltraFavorite: integer("is_ultra_favorite", {
       mode: "boolean",
     }).default(false),
     description: text("description").default(""),
+    lastFetched: integer("lastFetched", { mode: "timestamp" }).$defaultFn(
+      () => new Date(),
+    ),
+    updatedAt: integer("update_at", { mode: "timestamp" }).$defaultFn(
+      () => new Date(),
+    ),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
-  (t) => [
+  /* (t) => [
     unique().on(t.sourceId, t.source, t.type, t.userId),
     index("idx_favorite_user_id").on(t.userId),
-  ],
+  ], */
 );
 
 export const marks = sqliteTable("mark", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
-  userId: integer("user_id")
+  /* userId: integer("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => users.id), */
   color: text("color").default(""),
 });
 
@@ -84,7 +91,9 @@ export const chapters = sqliteTable(
   "chapter",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    favoriteId: integer("favorite_id").references(() => favorites.id),
+    favoriteId: integer("favorite_id").references(() => favorites.id, {
+      onDelete: "set null",
+    }),
     sourceId: text("source_id").notNull(),
     chapterId: text("chapter_id").notNull(),
     chapterTitle: text("chapter_title"),
@@ -97,7 +106,7 @@ export const chapters = sqliteTable(
     isFavorite: integer("is_favorite", { mode: "boolean" }).default(false),
     isDownloaded: integer("is_downloaded", { mode: "boolean" }).default(false),
     isHidden: integer("is_hidden", { mode: "boolean" }).default(false),
-    pageCount: integer("page_cout"),
+    pageCount: integer("page_count"),
     readAt: integer("read_at", { mode: "timestamp" }),
     fetchedAt: integer("fetched_at", { mode: "timestamp" })
       .notNull()
@@ -107,11 +116,13 @@ export const chapters = sqliteTable(
       .$defaultFn(() => new Date(0)),
   },
   (t) => [
+    unique().on(t.sourceId, t.chapterId),
     index("idx_chapter_source_id").on(t.sourceId),
     index("idx_chapter_chapter_id").on(t.chapterId),
     index("idx_chapter_is_read").on(t.isRead),
     index("idx_chapter_is_hidden").on(t.isHidden),
     index("idx_chapter_read_at").on(t.readAt),
+    index("idx_chapter_fetched_at").on(t.fetchedAt),
   ],
 );
 
@@ -132,25 +143,25 @@ export const markFavorites = sqliteTable(
   ],
 );
 
-export const usersRelations = relations(users, ({ many }) => ({
+/* export const usersRelations = relations(users, ({ many }) => ({
   favorites: many(favorites),
   marks: many(marks),
-}));
+})); */
 
 export const favoritesRelations = relations(favorites, ({ one, many }) => ({
-  user: one(users, {
+  /* user: one(users, {
     fields: [favorites.userId],
     references: [users.id],
-  }),
+  }), */
   readedChapters: many(readed),
   markLinks: many(markFavorites),
 }));
 
 export const marksRelations = relations(marks, ({ one, many }) => ({
-  user: one(users, {
+  /* user: one(users, {
     fields: [marks.userId],
     references: [users.id],
-  }),
+  }), */
   favoriteLinks: many(markFavorites),
 }));
 

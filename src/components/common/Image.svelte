@@ -6,7 +6,11 @@
   const LOADING = "/loading.gif";
   const ERROR = "/icon.png";
 
-  const { src, ...props }: HTMLImgAttributes = $props();
+  const {
+    src,
+    headers,
+    ...props
+  }: HTMLImgAttributes & { headers?: Record<string, string> } = $props();
 
   let resolved = $state(LOADING);
 
@@ -29,7 +33,7 @@
 
     let cancelled = false;
     resolved = LOADING;
-    loadBlobUrl(url)
+    loadBlobUrl(url, headers ?? {})
       .then((u) => !cancelled && (resolved = u))
       .catch(() => !cancelled && (resolved = ERROR));
 

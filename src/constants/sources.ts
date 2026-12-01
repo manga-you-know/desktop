@@ -17,6 +17,7 @@ export const MANGASOURCES: MSource[] = [
     language: "multi",
     languageLabel: "Multi",
     iconPath: "source_icons/mangadex.png",
+    supportsNsfw: true,
   },
   {
     id: "Atsumaru",
@@ -24,6 +25,7 @@ export const MANGASOURCES: MSource[] = [
     language: "en",
     languageLabel: "English",
     iconPath: "source_icons/atsumaru.png",
+    supportsNsfw: true,
   },
   {
     id: "WeebCentral",
@@ -31,6 +33,7 @@ export const MANGASOURCES: MSource[] = [
     language: "en",
     languageLabel: "English",
     iconPath: "source_icons/weebcentral.png",
+    supportsNsfw: true,
   },
   {
     id: "TCB",
@@ -38,6 +41,15 @@ export const MANGASOURCES: MSource[] = [
     language: "en",
     languageLabel: "English",
     iconPath: "source_icons/tcb_scans.png",
+    supportsNsfw: false,
+  },
+  {
+    id: "MangaPill",
+    name: "MangaPill",
+    language: "en",
+    languageLabel: "English",
+    iconPath: "source_icons/mangapill.png",
+    supportsNsfw: false,
   },
   {
     id: "Taosect",
@@ -45,6 +57,7 @@ export const MANGASOURCES: MSource[] = [
     language: "pt-br",
     languageLabel: "Português (Brasil)",
     iconPath: "source_icons/taosect.png",
+    supportsNsfw: true,
   },
   // { name: "MangaLivre", language: "Português" },
 ];

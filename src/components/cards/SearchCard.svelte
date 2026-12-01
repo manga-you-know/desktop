@@ -7,6 +7,7 @@
   import type { Favorite } from "@/types";
   import { dbHelper, mangaOpen } from "@/state/system.svelte";
   import { showInLibrary } from "@/state/stored.svelte";
+  import { downloadManager } from "@/store";
 
   type Props = {
     manga: Favorite;
@@ -27,6 +28,7 @@
   )}
   onclick={() => {
     mangaOpen.open(manga);
+    console.log(manga);
     /* const key = `${suwaSource.id}::${manga.title}`;
     if (isInLibrary) {
       openedMangas.value[key] = { db: dbHelper.mangasBySourceOrigin[key] };
@@ -36,7 +38,11 @@
     openedManga.open(key); */
   }}
 >
-  <Image class="h-[23.75rem] w-64 rounded-lg object-cover" src={manga.cover} />
+  <Image
+    class="h-[23.75rem] w-64 rounded-lg object-cover"
+    src={manga.currentCover}
+    headers={$downloadManager.getImageHeaders(manga.source)}
+  />
   <div
     class={cn(
       "absolute left-0 top-0 flex h-9 items-center justify-center rounded-br-xl bg-secondary p-1 text-primary transition-all duration-400",

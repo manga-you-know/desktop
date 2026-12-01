@@ -1,8 +1,9 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
-import type { Favorite, Chapter } from "@/types";
+import type { NewChapter } from "@/types/chapter";
 import type { NewFavorite } from "@/types/favorite";
+import type { MangaStatus } from "@/types/status";
 
 interface TagDto {
   nome: string;
@@ -34,20 +35,13 @@ interface ChapterDto {
   paginas?: string[];
 }
 
-type MangaStatus = "ongoing" | "completed" | "cancelled" | "unknown";
-
-interface TaosectDetails {
-  description: string;
-  author: string;
-  artist: string;
-  genres: string[];
-  status: MangaStatus;
-}
-
 const API = "wp-json/wp/v2";
+const SOURCE = "Taosect";
+const SCANLATOR = "Tao Sect";
 const PROJECTS_PER_PAGE = 18;
 const PROJECT_FIELDS = "title,thumbnail,link";
 const DETAIL_FIELDS = "title,informacoes,content,thumbnail,link";
+const CHAPTER_FIELDS = "nome_capitulo,post_id,slug,data_insercao";
 
 function decodeEntities(s: string): string {
   return s
@@ -74,6 +68,12 @@ function toStatus(name: string | undefined): MangaStatus {
     default:
       return "unknown";
   }
+}
+
+function parseDate(value: string | undefined): Date {
+  if (!value) return new Date(0);
+  const date = new Date(`${value.replace(" ", "T")}-03:00`);
+  return Number.isNaN(date.getTime()) ? new Date(0) : date;
 }
 
 export class TaosectDl implements MangaDl {
@@ -110,18 +110,21 @@ export class TaosectDl implements MangaDl {
   private toFavorite(p: ProjectDto): NewFavorite {
     const link = p.link ?? "";
     const slug = link.split("/").filter(Boolean).pop() ?? "";
+    const cover = p.thumbnail ?? "";
     return {
       id: 0,
       sourceId: slug,
       name: decodeEntities(p.title?.rendered ?? slug),
       folderName: slug,
-      cover: p.thumbnail ?? "",
+      currentCover: cover,
+      covers: cover ? [cover] : [],
       link,
-      source: "Taosect",
+      source: SOURCE,
+      type: "manga",
     };
   }
 
-  async getMangaById(id: string): Promise<Favorite & Partial<TaosectDetails>> {
+  async getMangaById(id: string): Promise<NewFavorite> {
     const { data } = await this.api<ProjectDto[]>("projetos", {
       slug: id,
       per_page: "1",
@@ -140,21 +143,21 @@ export class TaosectDl implements MangaDl {
 
     const description = [
       body,
-      info?.titulo_pais_origem && `Título original: ${info.titulo_pais_origem}`,
       info?.serializacao && `Serialização: ${info.serializacao}`,
     ]
       .filter(Boolean)
       .join("\n\n");
 
-    const details: TaosectDetails = {
+    return {
+      ...this.toFavorite(project),
       description,
       author: info?.roteiro ?? "",
       artist: info?.arte ?? "",
-      genres: (info?.generos ?? []).map((g) => decodeEntities(g.nome)),
+      genre: (info?.generos ?? []).map((g) => decodeEntities(g.nome)),
+      extraName: info?.titulo_pais_origem ? [info.titulo_pais_origem] : [],
       status: toStatus(info?.status_scan?.nome),
+      lastFetched: new Date(),
     };
-
-    return { ...(this.toFavorite(project) as Favorite), ...details };
   }
 
   async search(query: string, page: number = 1, nsfw: boolean = false) {
@@ -166,6 +169,7 @@ export class TaosectDl implements MangaDl {
     if (query.trim()) params.search = query.trim();
 
     if (!nsfw) params["mais_18"] = "0";
+
     const { data, totalPages } = await this.api<ProjectDto[]>(
       "projetos",
       params,
@@ -177,13 +181,13 @@ export class TaosectDl implements MangaDl {
     };
   }
 
-  async getChapters(mangaId: string): Promise<Chapter[]> {
+  async getChapters(mangaId: string): Promise<NewChapter[]> {
     const { data } = await this.api<ChapterDto[]>("capitulos", {
       projeto: mangaId,
       per_page: "1000",
       order: "desc",
       orderby: "sequencia",
-      _fields: "nome_capitulo,post_id,slug,data_insercao",
+      _fields: CHAPTER_FIELDS,
     });
 
     if (data.length === 0) throw new Error("Chapters not found");
@@ -192,18 +196,21 @@ export class TaosectDl implements MangaDl {
       void this.countView(data[0].post_id);
     }
 
-    const chapters: Chapter[] = data.map((c) => {
+    return data.reverse().map((c, i) => {
       const title = c.nome_capitulo ?? "";
+      const slug = c.slug ?? "";
       return {
-        number: title.match(/\d+(?:\.\d+)?/)?.[0] ?? "0",
-        title,
-        chapter_id: `${mangaId}/${c.slug}`,
-        source: "Taosect",
+        sourceId: mangaId,
+        chapterId: `${mangaId}/${slug}`,
+        chapterTitle: title,
+        chapterNumber: title.match(/\d+(?:\.\d+)?(?:v\d+)?/i)?.[0] ?? "0",
         language: "default",
+        scanlator: SCANLATOR,
+        realUrl: `${this.baseUrl}/leitor-online/projeto/${mangaId}/${slug}/`,
+        sourceOrder: i,
+        uploadDate: parseDate(c.data_insercao),
       };
     });
-
-    return chapters.reverse();
   }
 
   async getChapterImages(chapterId: string): Promise<string[]> {

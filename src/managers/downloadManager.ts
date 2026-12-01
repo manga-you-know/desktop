@@ -16,7 +16,7 @@ import {
   AtsumaruDl,
   // MangaReaderToDl,
   // MangaSeeDl,
-  // MangaPillDl,
+  MangaPillDl,
   // MangaFireDl,
   // MangaLivreDl,
   // MangaSwatDl,
@@ -64,7 +64,7 @@ export class DownloadManager {
       TCB: new TCBScansDl(),
       Taosect: new TaosectDl(),
       MangaDex: new MangaDexDl(),
-      // MangaPill: new MangaPillDl(),
+      MangaPill: new MangaPillDl(),
       // MangaFire: new MangaFireDl(),
       // MangaReaderTo: new MangaReaderToDl(),
       WeebCentral: new WeebCentralDl(),
@@ -124,6 +124,11 @@ export class DownloadManager {
   async getMangaById(id: string, source: string): Promise<Favorite> {
     const sourceDl = this.getMangaSource(source);
     return await retry(() => sourceDl.getMangaById(id));
+  }
+
+  getImageHeaders(source: string, chapterId?: string): Record<string, string> {
+    const sourceDl = this.getMangaSource(source);
+    return sourceDl?.getImageHeaders?.(chapterId) ?? {};
   }
 
   async search(

@@ -51,7 +51,7 @@
     <Popover.Trigger bind:ref={triggerRef}>
       {#snippet child({ props })}
         <Button
-          class="h-11 font-bold bg-background/60 border-secondary/70 hover-secondary/70 min-w-[180px] max-w-[180px] justify-between px-2 select-none"
+          class="hover-secondary/70 h-11 min-w-[180px] max-w-[180px] select-none justify-between border-secondary/70 bg-background/60 px-2 font-bold"
           variant="outline"
           {...props}
           role="combobox"
@@ -84,7 +84,7 @@
             }
           }}
         >
-          <div class="flex gap-2 items-center">
+          <div class="flex items-center gap-2">
             <img
               class="size-8"
               src={sourceIcon[$selectedSource]}
@@ -98,15 +98,15 @@
     </Popover.Trigger>
     <Popover.Content class="w-[200px] p-0">
       <Command.Root>
-        <!-- <Command.Input placeholder="Search source..." class="h-9" /> -->
+        <Command.Input placeholder="Search source..." class="h-9" />
         <!-- <Command.Empty class="-mb-[68px]">No source found.</Command.Empty> -->
-        <ScrollArea class="h-44 scroll-smooth select-none">
+        <ScrollArea class="h-44 select-none scroll-smooth">
           {#each Object.entries(mangaSources) as [lang, mSources]}
             <Command.Group heading={lang}>
               {#each mSources as source}
                 <Command.Item
                   class={cn(
-                    "flex justify-between gap-1 font-semibold hover:!bg-slate-400 cursor-pointer pr-4 dark:hover:!bg-secondary/50 aria-selected:bg-gray-400 dark:aria-selected:bg-inherit",
+                    "flex cursor-pointer justify-between gap-1 pr-4 font-semibold hover:!bg-slate-400 aria-selected:bg-gray-400 dark:hover:!bg-secondary/50 dark:aria-selected:bg-inherit",
                     /* source.name === $selectedSource
                       ? "!bg-gray-300 dark:!bg-secondary"
                       : "aria-selected:bg-gray-400 dark:aria-selected:bg-inherit", */

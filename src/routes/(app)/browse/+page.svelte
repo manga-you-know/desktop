@@ -20,6 +20,7 @@
   import { searchNsfw, showInLibrary } from "@/state/stored.svelte";
   import { dbHelper } from "@/state/system.svelte";
   import type { NewFavorite } from "@/types/favorite";
+  import { MANGASOURCES } from "@/constants";
 
   type Result = {
     mangas: NewFavorite[];
@@ -179,8 +180,9 @@
     search();
   });
 
+  const sourceById = Object.fromEntries(MANGASOURCES.map((m) => [m.id, m]));
+
   searchNsfw.onchange = (v) => {
-    console.log(v);
     search();
   };
 </script>
@@ -255,6 +257,7 @@
     </Button>
     <Button
       variant="outline"
+      disabled={!sourceById[$selectedSource].supportsNsfw}
       onclick={() => {
         searchNsfw.toggle();
       }}

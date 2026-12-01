@@ -1,7 +1,21 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
-import type { Favorite, Chapter, Language } from "@/types";
+import type { NewChapter } from "@/types/chapter";
+import type { NewFavorite } from "@/types/favorite";
+import type { MangaStatus } from "@/types/status";
+
+const SOURCE = "MangaPill";
+const CARD_SELECTOR = ".grid > div:not([class])";
+
+function toStatus(text: string): MangaStatus {
+  const value = text.trim().toLowerCase();
+  if (value.includes("publishing")) return "ongoing";
+  if (value.includes("finished")) return "completed";
+  if (value.includes("hiatus")) return "hiatus";
+  if (value.includes("discontinued")) return "cancelled";
+  return "unknown";
+}
 
 export class MangaPillDl implements MangaDl {
   baseUrl = "https://mangapill.com";
@@ -11,115 +25,227 @@ export class MangaPillDl implements MangaDl {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0",
     Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.5",
-    "Accept-Encoding": "gzip, deflate, br, zstd",
     "Sec-GPC": "1",
-    Connection: "keep-alive",
-    Referer: "https://mangapill.com/search?q=one+piece&type=&status=",
+    Referer: "https://mangapill.com/",
     "Upgrade-Insecure-Requests": "1",
     "Sec-Fetch-Dest": "document",
     "Sec-Fetch-Mode": "navigate",
     "Sec-Fetch-Site": "same-origin",
     "Sec-Fetch-User": "?1",
-    Priority: "u=0, i",
-    TE: "trailers",
   };
 
-  getMangaById(id: string): Promise<Favorite> {
-    throw new Error("Method not implemented.");
-  }
-
-  async getMangaByUrl(url: string): Promise<Favorite> {
+  private async getHtml(url: string, errorMessage: string) {
     const response = await fetch(url, { headers: this.headers });
     if (response.status !== 200) {
-      throw new Error(`Failed to found manga in url: ${url}`);
+      throw new Error(`${errorMessage} ${response.status}`);
     }
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    const img = $("img");
-    const splitedUrl = url.split("/");
-    return {
-      id: 0,
-      name: $(img).attr("alt") ?? "",
-      folder_name: splitedUrl[splitedUrl.length - 1],
-      cover: $(img).attr("data-src") ?? "",
-      source: "MangaPill",
-      source_id: splitedUrl.slice(-2, -1).join("/"),
-      description: $("p.text-sm.text--secondary").text(),
-      link: url,
-    };
+    return cheerio.load(await response.text());
   }
 
-  async search(query: string): Promise<Favorite[]> {
-    const response = await fetch(`${this.baseUrl}/search?q=${query}`, {
-      headers: this.headers,
-    });
-    if (response.status !== 200) {
-      throw new Error(`Failed to search ${response.status}`);
+  private abs(href: string | undefined): string {
+    if (!href) return "";
+    try {
+      return new URL(href, this.baseUrl).toString();
+    } catch {
+      return "";
     }
-    const mangas: Favorite[] = [];
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    const divMangas = $(
-      "div.my-3.grid.justify-end.gap-3.grid-cols-2.md\\:grid-cols-3.lg\\:grid-cols-5"
-    );
-    $(divMangas)
-      .children("div")
-      .each((_, div) => {
-        const a = $(div).find("a.relative.block");
-        mangas.push({
-          id: 0,
-          name: $(div).find("a.mb-2").find("div").text(),
-          source_id: a.attr("href")?.replace("/manga/", "") ?? "",
-          folder_name: a.attr("href")?.split("/")[2] ?? "",
-          cover: a.find("img").attr("data-src") ?? "",
-          link: `${this.baseUrl}${a.attr("href")}`,
-          source: "MangaPill",
-        });
-      });
+  }
+
+  private mangaPath(href: string | undefined): string {
+    if (!href) return "";
+    try {
+      return new URL(href, this.baseUrl).pathname
+        .replace(/^\/manga\//, "")
+        .replace(/\/$/, "");
+    } catch {
+      return "";
+    }
+  }
+
+  private chapterPath(href: string | undefined): string {
+    if (!href) return "";
+    try {
+      return new URL(href, this.baseUrl).pathname
+        .replace(/^\/chapters\//, "")
+        .replace(/\/$/, "");
+    } catch {
+      return "";
+    }
+  }
+
+  private parseCards($: cheerio.CheerioAPI, selector: string): NewFavorite[] {
+    const mangas: NewFavorite[] = [];
+
+    $(selector).each((_, el) => {
+      const card = $(el);
+      const sourceId = this.mangaPath(
+        card.find("a[href^='/manga/']").first().attr("href"),
+      );
+      const name = card.find("div.line-clamp-2").first().text().trim();
+      if (!sourceId || !name) return;
+
+      mangas.push(
+        this.toFavorite(
+          sourceId,
+          name,
+          this.abs(card.find("img").first().attr("data-src")),
+        ),
+      );
+    });
+
     return mangas;
   }
 
-  async getChapters(mangaId: string): Promise<Chapter[]> {
-    const response = await fetch(`${this.baseUrl}/manga/${mangaId}`, {
-      headers: this.headers,
-    });
-    if (response.status !== 200) {
-      throw new Error(`Failed to get chapters ${mangaId} ${response.status}`);
-    }
-    const chapters: Chapter[] = [];
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    const divChapters = $("div#chapters");
-    $(divChapters)
-      .find("a")
-      .each((_, a) => {
-        chapters.push({
-          number: $(a).text().split(" ")[1],
-          title: "",
-          chapter_id: $(a).attr("href")?.replace("/chapters/", "") ?? "",
-          source: "MangaPill",
-          language: "default",
-        });
-      });
+  private toFavorite(
+    sourceId: string,
+    name: string,
+    cover: string,
+  ): NewFavorite {
+    return {
+      id: 0,
+      sourceId,
+      name,
+      folderName: sourceId.split("/").filter(Boolean).pop() ?? sourceId,
+      link: `${this.baseUrl}/manga/${sourceId}`,
+      currentCover: cover,
+      covers: cover ? [cover] : [],
+      source: SOURCE,
+    };
+  }
 
-    return chapters;
+  async getMangaById(mangaId: string): Promise<NewFavorite> {
+    const $ = await this.getHtml(
+      `${this.baseUrl}/manga/${mangaId}`,
+      `Failed to get manga info ${mangaId}`,
+    );
+
+    const cover = this.abs(
+      $("div.container > div:first-child > div:first-child > img")
+        .first()
+        .attr("data-src"),
+    );
+
+    const name =
+      $("h1").first().text().trim() ||
+      $("div.container > div:first-child > div:first-child > img")
+        .first()
+        .attr("alt")
+        ?.trim() ||
+      "";
+    if (!name) throw new Error(`Manga not found ${mangaId}`);
+
+    const genres = $("a[href*=genre]")
+      .toArray()
+      .map((a) => $(a).text().trim())
+      .filter(Boolean);
+
+    const statusText = $(
+      "div.container > div:first-child > div:last-child > div:nth-child(3) > div:nth-child(2) > div",
+    ).text();
+
+    const description = $(
+      "div.container > div:first-child > div:last-child > div:nth-child(2) > p",
+    )
+      .text()
+      .trim();
+
+    return {
+      ...this.toFavorite(mangaId, name, cover),
+      description,
+      status: toStatus(statusText),
+      genre: [...new Set(genres)],
+      author: "",
+      artist: "",
+      lastFetched: new Date(),
+    };
+  }
+
+  async search(query: string, page: number = 1) {
+    const text = query.trim();
+
+    if (!text) {
+      if (page > 1) return { mangas: [], hasNextPage: false };
+
+      const $ = await this.getHtml(
+        `${this.baseUrl}/`,
+        "Failed to get trending",
+      );
+      return {
+        mangas: this.parseCards(
+          $,
+          "div:has(h4:contains(Trending)) > .grid > div:not([class])",
+        ),
+        hasNextPage: false,
+      };
+    }
+
+    const params = new URLSearchParams({ page: String(page), q: text });
+
+    const $ = await this.getHtml(
+      `${this.baseUrl}/search?${params}`,
+      "Failed to search",
+    );
+
+    return {
+      mangas: this.parseCards($, CARD_SELECTOR),
+      hasNextPage: $("a.btn.btn-sm").length > 0,
+    };
+  }
+
+  async getChapters(mangaId: string): Promise<NewChapter[]> {
+    const $ = await this.getHtml(
+      `${this.baseUrl}/manga/${mangaId}`,
+      `Failed to get chapters ${mangaId}`,
+    );
+
+    const anchors = $("#chapters > div > a").toArray();
+    const total = anchors.length;
+
+    const chapters = anchors.flatMap((el, i): NewChapter[] => {
+      const a = $(el);
+      const href = this.abs(a.attr("href"));
+      const chapterId = this.chapterPath(href);
+      if (!chapterId) return [];
+
+      const title = a.text().trim();
+      const number =
+        title.match(/chapter\s+(\d+(?:\.\d+)?)/i)?.[1] ??
+        title.match(/\d+(?:\.\d+)?/)?.[0] ??
+        "0";
+
+      return [
+        {
+          sourceId: mangaId,
+          chapterId,
+          chapterTitle: title,
+          chapterNumber: number,
+          language: "default",
+          realUrl: href,
+          sourceOrder: total - 1 - i,
+          uploadDate: new Date(0),
+        },
+      ];
+    });
+
+    return chapters.reverse();
   }
 
   async getChapterImages(chapterId: string): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}/chapters/${chapterId}`, {
-      headers: this.headers,
-    });
-    if (response.status !== 200) {
-      throw new Error(
-        `Failed to get chapter images ${chapterId} ${response.status}`
-      );
-    }
-    const chapterImgs: string[] = [];
-    const text = await response.text();
-    const $ = cheerio.load(text);
-    $("chapter-page").each((_, page) => {
-      chapterImgs.push($(page).find("img").attr("data-src") ?? "/myk.svg");
-    });
-    return chapterImgs;
+    const $ = await this.getHtml(
+      `${this.baseUrl}/chapters/${chapterId}`,
+      `Failed to get chapter images ${chapterId}`,
+    );
+
+    const scoped = $("picture img");
+    const images = scoped.length ? scoped : $("chapter-page img");
+
+    return images
+      .toArray()
+      .map((img) => this.abs($(img).attr("data-src")))
+      .filter(Boolean);
+  }
+
+  getImageHeaders(): Record<string, string> {
+    return { referer: `${this.baseUrl}/` };
   }
 }

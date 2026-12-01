@@ -1,9 +1,106 @@
 import { fetch } from "@tauri-apps/plugin-http";
-import { load } from "cheerio";
 import type { MangaDl } from "@/interfaces";
-import type { Favorite, Chapter } from "@/types";
 import { getSlug } from "@/utils";
+import type { NewChapter } from "@/types/chapter";
 import type { NewFavorite } from "@/types/favorite";
+import type { MangaStatus } from "@/types/status";
+
+interface SearchDocument {
+  id: string;
+  title: string;
+  englishTitle?: string;
+  posterMedium?: string;
+  poster?: string;
+  synopsis?: string;
+  status?: string;
+  authors?: (string | { name: string })[];
+}
+
+interface SearchResponse {
+  found: number;
+  hits: { document: SearchDocument }[];
+}
+
+interface MangaPageDto {
+  id: string;
+  title: string;
+  poster?: { largeImage?: string };
+  authors?: { name: string; type?: string | null }[];
+  synopsis?: string | null;
+  genres?: { name: string }[];
+  tags?: { name: string }[];
+  released?: number | null;
+  status?: string | null;
+  type?: string | null;
+  views?: string | null;
+  otherNames?: string[];
+  avgRating?: number | null;
+  scanlators?: { id: string; name: string; score: number }[];
+  anilistId?: string | null;
+  malId?: string | null;
+  mangaUpdatesId?: string | null;
+  mangaBakaId?: string | null;
+  kitsuId?: string | null;
+  annId?: string | null;
+  apId?: string | null;
+  kenmeiUrl?: string | null;
+  relations?: {
+    type: string;
+    manga: { id: string; title: string; medium?: string | null };
+  }[];
+}
+
+interface MangaPageResponse {
+  mangaPage: MangaPageDto;
+}
+
+interface ChapterDto {
+  id: string;
+  number: number;
+  title?: string;
+  scanlationMangaId?: string | null;
+  createdAt?: number | string | null;
+}
+
+interface AllChaptersResponse {
+  chapters: ChapterDto[];
+}
+
+interface ReadChapterResponse {
+  readChapter: { pages: { image: string }[] };
+}
+
+const SOURCE = "Atsumaru";
+const BROWSE_LIMIT = 40;
+const CHAPTER_ID_SEPARATOR = "<0>";
+const PROMO_PREFIX = "/static/promo/";
+
+function toStatus(status: string | null | undefined): MangaStatus {
+  switch (status?.trim().toLowerCase()) {
+    case "ongoing":
+      return "ongoing";
+    case "completed":
+      return "completed";
+    case "hiatus":
+      return "hiatus";
+    case "canceled":
+    case "cancelled":
+      return "cancelled";
+    default:
+      return "unknown";
+  }
+}
+
+function parseDate(value: number | string | null | undefined): Date {
+  if (value == null || value === "") return new Date(0);
+  const numeric = Number(value);
+  const date = new Date(Number.isNaN(numeric) ? value : numeric);
+  return Number.isNaN(date.getTime()) ? new Date(0) : date;
+}
+
+function isPromo(pages: { image: string }[]): boolean {
+  return pages.length === 1 && pages[0].image.startsWith(PROMO_PREFIX);
+}
 
 export class AtsumaruDl implements MangaDl {
   baseUrl = "https://atsu.moe";
@@ -13,7 +110,6 @@ export class AtsumaruDl implements MangaDl {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0",
     Accept: "*/*",
     "Accept-Language": "en-US,en;q=0.5",
-    // 'Accept-Encoding': 'gzip, deflate, br, zstd',
     Referer: "https://atsu.moe",
     "Sec-GPC": "1",
     "Sec-Fetch-Dest": "empty",
@@ -26,147 +122,293 @@ export class AtsumaruDl implements MangaDl {
     TE: "trailers",
   };
 
-  getMangaByUrl(url: string): Promise<Favorite> {
-    throw new Error("not implemented");
-  }
+  private async getJson<T>(
+    path: string,
+    params: Record<string, string>,
+    errorMessage: string,
+  ): Promise<T> {
+    const url = new URL(path, this.baseUrl);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
-  getMangaById(id: string): Promise<Favorite> {
-    // malId, anilistId, mangaBakaId, mangaUpdatesId
-    throw new Error("not implemented");
-  }
-
-  private getImageUrl(path?: string | null): string {
-    if (!path) return "";
-    let url: string;
-    if (path.startsWith("http")) url = path;
-    else if (path.startsWith("//")) url = `https:${path}`;
-    else {
-      const clean = path.replace(/^\//, "").replace(/^static\//, "");
-      url = `${this.baseUrl}/static/${clean}`;
-    }
-    return url.replace(/^http:\/\//, "https://");
-  }
-
-  async search(query: string, page: number) {
-    const BROWSE_LIMIT = 40;
-    const response = await fetch(
-      `${this.baseUrl}/collections/manga/documents/search?q=${query.length > 0 ? query : "*"}&limit=${BROWSE_LIMIT}&offset=${(page - 1) * BROWSE_LIMIT}&query_by=title,englishTitle,otherNames,authors&query_by_weights=4,3,2,1&include_fields=id,title,englishTitle,poster,authors,synopsis,status,tags&num_typos=4,3,2,1`,
-    );
+    const response = await fetch(url.toString(), { headers: this.headers });
     if (response.status !== 200) {
-      throw new Error(`Status code: ${response.status}\n${response.body}`);
+      throw new Error(`${errorMessage} (${response.status})`);
     }
-    const responseJson: {
-      found: number;
-      hits: {
-        document: {
-          id: string;
-          title: string;
-          poster: string;
-          englishTitle: string;
-          synopsis: string;
-          authors: string[];
-        };
-      }[];
-    } = await response.json();
-    const results: NewFavorite[] = [];
-    responseJson.hits.forEach((item) => {
-      results.push({
-        id: -1,
-        name: item.document.title,
-        folderName: getSlug(item.document.title),
-        cover: this.getImageUrl(item.document.poster),
-        source: "Atsumaru",
-        sourceId: item.document.id,
-        link: `${this.baseUrl}/manga/${item.document.id}`,
-        extraName: item.document.englishTitle,
-        description: item.document.synopsis,
-        author: item.document.authors[0],
-        type: "manga",
+    return (await response.json()) as T;
+  }
+
+  private cdn(path: string | null | undefined): string {
+    if (!path) return "";
+    try {
+      const host = new URL(this.baseUrl).host;
+      return new URL(path, `https://cdn.${host}/static/`).toString();
+    } catch {
+      return "";
+    }
+  }
+
+  private buildDescription(page: MangaPageDto): string {
+    const year =
+      page.released && page.released > 0
+        ? new Date(page.released).getUTCFullYear()
+        : null;
+
+    const meta = [
+      page.avgRating && page.avgRating > 0
+        ? `Rating: ${page.avgRating.toFixed(1)}`
+        : "",
+      year ? `Year: ${year}` : "",
+      page.views ? `Views: ${page.views}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const linkSources: [string, string | null | undefined][] = [
+      [
+        "AniList",
+        page.anilistId && `https://anilist.co/manga/${page.anilistId}`,
+      ],
+      [
+        "MyAnimeList",
+        page.malId && `https://myanimelist.net/manga/${page.malId}`,
+      ],
+      [
+        "MangaUpdates",
+        page.mangaUpdatesId &&
+        `https://www.mangaupdates.com/series/${page.mangaUpdatesId}`,
+      ],
+      [
+        "MangaBaka",
+        page.mangaBakaId && `https://mangabaka.org/${page.mangaBakaId}`,
+      ],
+      ["Kitsu", page.kitsuId && `https://kitsu.app/manga/${page.kitsuId}`],
+      [
+        "AnimeNewsNetwork",
+        page.annId &&
+        `https://www.animenewsnetwork.com/encyclopedia/manga.php?id=${page.annId}`,
+      ],
+      [
+        "AnimePlanet",
+        page.apId && `https://www.anime-planet.com/manga/${page.apId}`,
+      ],
+      ["Kenmei", page.kenmeiUrl],
+    ];
+
+    const links = linkSources
+      .filter(([, url]) => !!url)
+      .map(([name, url]) => `- [${name}](${url})`);
+
+    const related = (page.relations ?? [])
+      .filter((r) => r.manga.medium !== "Novel")
+      .map((r) => {
+        const relation = r.type.replace(/([a-z])([A-Z])/g, "$1 $2");
+        return `- ${relation}: [${r.manga.title}](${this.baseUrl}/manga/${r.manga.id})`;
       });
-    });
+
+    return [
+      page.synopsis?.trim() ?? "",
+      meta,
+      links.length ? `Links:\n${links.join("\n")}` : "",
+      related.length ? `Related:\n${related.join("\n")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  private toFavorite(page: MangaPageDto): NewFavorite {
+    const cover = this.cdn(page.poster?.largeImage);
+    const authors = page.authors ?? [];
+
+    const genre = [
+      ...(page.type ? [page.type === "Manwha" ? "Manhwa" : page.type] : []),
+      ...(page.genres ?? []).map((g) => g.name),
+      ...(page.tags ?? []).map((t) => t.name),
+    ];
+
     return {
-      mangas: results,
-      hasNextPage: page * BROWSE_LIMIT < responseJson.found,
+      id: 0,
+      sourceId: page.id,
+      name: page.title,
+      folderName: getSlug(page.title),
+      link: `${this.baseUrl}/manga/${page.id}`,
+      currentCover: cover,
+      covers: cover ? [cover] : [],
+      source: SOURCE,
+      status: toStatus(page.status),
+      extraName: [
+        ...new Set(
+          (page.otherNames ?? []).filter((n) => n && n !== page.title),
+        ),
+      ],
+      genre: [...new Set(genre)],
+      author: authors
+        .filter((a) => a.type !== "Artist")
+        .map((a) => a.name)
+        .join(", "),
+      artist: authors
+        .filter((a) => a.type === "Artist")
+        .map((a) => a.name)
+        .join(", "),
+      description: this.buildDescription(page),
     };
   }
 
-  async getChapters(favoriteID: string): Promise<Chapter[]> {
-    const response = await fetch(
-      `${this.baseUrl}/api/manga/chapters?id=${favoriteID}&filter=all&sort=desc&page=0`,
-      { headers: this.headers },
+  async getMangaById(id: string): Promise<NewFavorite> {
+    const { mangaPage } = await this.getJson<MangaPageResponse>(
+      "/api/manga/page",
+      { id },
+      `Failed to get manga ${id}`,
     );
-    if (response.status !== 200) {
-      throw new Error(
-        `Error fetching chapters from id: ${favoriteID} with status: ${response.status}`,
-      );
-    }
-    const responseJson: {
-      chapters: { id: string; number: string; title: string }[];
-      pages: number;
-    } = await response.json();
-    if (responseJson.pages > 1) {
-      let chapters: Chapter[] = responseJson.chapters.map((ch) => {
-        return {
-          number: ch.number,
-          title: ch.title,
-          chapter_id: `${favoriteID}<0>${ch.id}`,
-          source: "Atsumaru",
-          language: "default",
-        };
-      });
-      for (let i = 1; i < responseJson.pages; i++) {
-        let response = await fetch(
-          `${this.baseUrl}/api/manga/chapters?id=${favoriteID}&filter=all&sort=desc&page=${i}`,
-          { headers: this.headers },
-        );
-        if (response.status !== 200) {
-          throw new Error(
-            `Error fetching chapters from id: ${favoriteID} with status: ${response.status}`,
-          );
-        }
-        const responseJsonn: {
-          chapters: { id: string; number: string; title: string }[];
-          pages: number;
-        } = await response.json();
-        chapters = chapters.concat(
-          responseJsonn.chapters.map((ch) => {
-            return {
-              number: ch.number,
-              title: ch.title,
-              chapter_id: `${favoriteID}<0>${ch.id}`,
-              source: "Atsumaru",
-              language: "default",
-            };
-          }),
-        );
-      }
-      return chapters;
-    }
-    return responseJson.chapters.map((ch) => {
-      return {
-        number: ch.number,
-        title: ch.title,
-        chapter_id: `${favoriteID}<0>${ch.id}`,
-        source: "Atsumaru",
-        language: "default",
-      };
-    });
+
+    return { ...this.toFavorite(mangaPage), lastFetched: new Date() };
   }
 
-  async getChapterImages(chapterID: string): Promise<string[]> {
-    const splitId = chapterID.split("<0>");
-    const response = await fetch(
-      `${this.baseUrl}/api/read/chapter?mangaId=${splitId[0]}&chapterId=${splitId[1]}`,
-    );
-    if (response.status !== 200) {
-      throw new Error(
-        `Error getting images for id: ${chapterID} with status code ${response.status}`,
-      );
+  async getMangaByUrl(url: string): Promise<NewFavorite | null> {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return null;
     }
-    const responseJson: { readChapter: { pages: { image: string }[] } } =
-      await response.json();
-    return responseJson.readChapter.pages.map(
-      (p) => `${this.baseUrl}${p.image}`,
+
+    if (parsed.host !== new URL(this.baseUrl).host) return null;
+
+    const [kind, id] = parsed.pathname.split("/").filter(Boolean);
+    if (!id || (kind !== "manga" && kind !== "read")) return null;
+
+    return this.getMangaById(id);
+  }
+
+  async search(query: string, page: number = 1, nsfw: boolean = false) {
+    const text = query.trim();
+
+    const filters = ["medium:!=[`Novel`]", "hidden:!=true"];
+    if (!nsfw) filters.push("isAdult:=false");
+    if (!text) filters.push("views:>0");
+
+    const params: Record<string, string> = {
+      q: text || "*",
+      query_by: "title,englishTitle,otherNames,authors,acronyms",
+      query_by_weights: "4,3,2,2,1",
+      num_typos: "4,3,2,1,0",
+      prefix: "true,true,true,true,false",
+      include_fields:
+        "id,title,englishTitle,posterMedium,poster,authors,synopsis,status",
+      filter_by: filters.join(" && "),
+      page: String(page),
+      per_page: String(BROWSE_LIMIT),
+    };
+
+    if (text) {
+      params.infix = "off,off,fallback,off,off";
+    } else {
+      params.sort_by = "views:desc";
+    }
+
+    const data = await this.getJson<SearchResponse>(
+      "/collections/manga/documents/search",
+      params,
+      "Failed to search",
     );
+
+    const mangas = data.hits.map(({ document: doc }): NewFavorite => {
+      const cover = this.cdn(
+        doc.posterMedium?.replace("-medium.", "-large.") ?? doc.poster,
+      );
+      const authors = (doc.authors ?? []).map((a) =>
+        typeof a === "string" ? a : a.name,
+      );
+
+      return {
+        id: 0,
+        sourceId: doc.id,
+        name: doc.title,
+        folderName: getSlug(doc.title),
+        link: `${this.baseUrl}/manga/${doc.id}`,
+        currentCover: cover,
+        covers: cover ? [cover] : [],
+        source: SOURCE,
+        status: toStatus(doc.status),
+        extraName:
+          doc.englishTitle && doc.englishTitle !== doc.title
+            ? [doc.englishTitle]
+            : [],
+        author: authors.join(", "),
+        description: doc.synopsis ?? "",
+      };
+    });
+
+    return {
+      mangas,
+      hasNextPage: page * BROWSE_LIMIT < data.found,
+    };
+  }
+
+  async getChapters(mangaId: string): Promise<NewChapter[]> {
+    const [{ chapters }, { mangaPage }] = await Promise.all([
+      this.getJson<AllChaptersResponse>(
+        "/api/manga/allChapters",
+        { mangaId },
+        `Failed to get chapters ${mangaId}`,
+      ),
+      this.getJson<MangaPageResponse>(
+        "/api/manga/page",
+        { id: mangaId },
+        `Failed to get manga ${mangaId}`,
+      ),
+    ]);
+
+    const scanlators = new Map(
+      (mangaPage.scanlators ?? []).map((s) => [s.id, s.name]),
+    );
+
+    return [...chapters]
+      .sort(
+        (a, b) =>
+          a.number - b.number ||
+          parseDate(a.createdAt).getTime() - parseDate(b.createdAt).getTime(),
+      )
+      .map((c, i): NewChapter => ({
+        sourceId: mangaId,
+        chapterId: `${mangaId}${CHAPTER_ID_SEPARATOR}${c.id}`,
+        chapterTitle: c.title?.trim() || `Chapter ${c.number}`,
+        chapterNumber: String(c.number),
+        language: "default",
+        scanlator: c.scanlationMangaId
+          ? scanlators.get(c.scanlationMangaId)
+          : undefined,
+        realUrl: `${this.baseUrl}/read/${mangaId}/${c.id}`,
+        sourceOrder: i,
+        uploadDate: parseDate(c.createdAt),
+      }));
+  }
+
+  async getChapterImages(chapterId: string): Promise<string[]> {
+    const [mangaId, id] = chapterId.split(CHAPTER_ID_SEPARATOR);
+
+    const fetchPages = async () =>
+      (
+        await this.getJson<ReadChapterResponse>(
+          "/api/read/chapter",
+          { mangaId, chapterId: id },
+          `Failed to get images for ${chapterId}`,
+        )
+      ).readChapter.pages;
+
+    let pages = await fetchPages();
+
+    if (isPromo(pages)) {
+      await fetch(`${this.baseUrl}/api/android/download`, {
+        method: "HEAD",
+        headers: this.headers,
+      }).catch(() => { });
+
+      pages = await fetchPages();
+      if (isPromo(pages)) {
+        throw new Error("Chapter limit reached, try again later");
+      }
+    }
+
+    return pages.map((p) => this.cdn(p.image)).filter(Boolean);
   }
 }
