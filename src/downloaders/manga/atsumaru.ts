@@ -74,6 +74,7 @@ const SOURCE = "Atsumaru";
 const BROWSE_LIMIT = 40;
 const CHAPTER_ID_SEPARATOR = "<0>";
 const PROMO_PREFIX = "/static/promo/";
+const LANGUAGE = "en";
 
 function toStatus(status: string | null | undefined): MangaStatus {
   switch (status?.trim().toLowerCase()) {
@@ -260,7 +261,12 @@ export class AtsumaruDl implements MangaDl {
       `Failed to get manga ${id}`,
     );
 
-    return { ...this.toFavorite(mangaPage), lastFetched: new Date() };
+    return {
+      ...this.toFavorite(mangaPage),
+      lastFetched: new Date(),
+      language: LANGUAGE,
+      languageOptions: [LANGUAGE],
+    };
   }
 
   async getMangaByUrl(url: string): Promise<NewFavorite | null> {
@@ -335,6 +341,8 @@ export class AtsumaruDl implements MangaDl {
             : [],
         author: authors.join(", "),
         description: doc.synopsis ?? "",
+        language: LANGUAGE,
+        languageOptions: [LANGUAGE],
       };
     });
 
@@ -373,7 +381,7 @@ export class AtsumaruDl implements MangaDl {
         chapterId: `${mangaId}${CHAPTER_ID_SEPARATOR}${c.id}`,
         chapterTitle: c.title?.trim() || `Chapter ${c.number}`,
         chapterNumber: String(c.number),
-        language: "default",
+        language: LANGUAGE,
         scanlator: c.scanlationMangaId
           ? scanlators.get(c.scanlationMangaId)
           : undefined,

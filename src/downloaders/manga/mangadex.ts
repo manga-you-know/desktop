@@ -223,7 +223,7 @@ export class MangaDexDl implements MangaDl {
     return (await response.json()) as T;
   }
 
-  private toFavorite(manga: MangaDto): NewFavorite {
+  private toFavorite(manga: MangaDto, preferred?: string): NewFavorite {
     const attr = manga.attributes;
     const name = decodeEntities(pickTitle(attr));
 
@@ -240,6 +240,16 @@ export class MangaDexDl implements MangaDl {
       ),
     ];
 
+    const languageOptions = (attr.availableTranslatedLanguages ?? []).filter(
+      (l): l is string => !!l,
+    );
+    const language =
+      preferred && languageOptions.includes(preferred)
+        ? preferred
+        : languageOptions.includes("en")
+          ? "en"
+          : (languageOptions[0] ?? null);
+
     return {
       id: 0,
       sourceId: manga.id,
@@ -255,6 +265,8 @@ export class MangaDexDl implements MangaDl {
       author: relationNames(manga.relationships, "author").join(", "),
       artist: relationNames(manga.relationships, "artist").join(", "),
       description: toDescription(attr),
+      language,
+      languageOptions,
     };
   }
 
@@ -296,7 +308,7 @@ export class MangaDexDl implements MangaDl {
     };
   }
 
-  async getMangaById(id: string): Promise<NewFavorite> {
+  async getMangaById(id: string, language?: string): Promise<NewFavorite> {
     const params = new URLSearchParams();
     for (const include of ["cover_art", "author", "artist"]) {
       params.append("includes[]", include);
@@ -304,7 +316,7 @@ export class MangaDexDl implements MangaDl {
 
     const { data } = await this.api<MangaResponse>(`manga/${id}`, params);
 
-    return { ...this.toFavorite(data), lastFetched: new Date() };
+    return { ...this.toFavorite(data, language), lastFetched: new Date() };
   }
 
   async search(query: string, page: number = 1, nsfw: boolean = false) {

@@ -42,6 +42,7 @@ const PROJECTS_PER_PAGE = 18;
 const PROJECT_FIELDS = "title,thumbnail,link";
 const DETAIL_FIELDS = "title,informacoes,content,thumbnail,link";
 const CHAPTER_FIELDS = "nome_capitulo,post_id,slug,data_insercao";
+const LANGUAGE = "pt-br";
 
 function decodeEntities(s: string): string {
   return s
@@ -120,7 +121,8 @@ export class TaosectDl implements MangaDl {
       covers: cover ? [cover] : [],
       link,
       source: SOURCE,
-      type: "manga",
+      language: LANGUAGE,
+      languageOptions: [LANGUAGE],
     };
   }
 
@@ -204,7 +206,7 @@ export class TaosectDl implements MangaDl {
         chapterId: `${mangaId}/${slug}`,
         chapterTitle: title,
         chapterNumber: title.match(/\d+(?:\.\d+)?(?:v\d+)?/i)?.[0] ?? "0",
-        language: "default",
+        language: LANGUAGE,
         scanlator: SCANLATOR,
         realUrl: `${this.baseUrl}/leitor-online/projeto/${mangaId}/${slug}/`,
         sourceOrder: i,

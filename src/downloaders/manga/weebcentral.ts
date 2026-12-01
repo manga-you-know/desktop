@@ -11,6 +11,7 @@ const SOURCE = "WeebCentral";
 const FETCH_LIMIT = 32;
 const EXCLUDED_SEARCH_CHARS = /[!#:(),-]/g;
 const SEASON_REGEX = /(Season|S)\s*\d+/i;
+const LANGUAGE = "en";
 
 function toStatus(text: string | undefined): MangaStatus {
   switch (text?.trim().toLowerCase()) {
@@ -155,6 +156,8 @@ export class WeebCentralDl implements MangaDl {
       artist: "",
       description: descriptionParts.join("\n\n"),
       lastFetched: new Date(),
+      language: LANGUAGE,
+      languageOptions: [LANGUAGE],
     };
   }
 
@@ -198,6 +201,8 @@ export class WeebCentralDl implements MangaDl {
         sourceId: segments.at(-2) ?? "",
         extraName: slug ? [slug.replace(/-/g, " ")] : [],
         author: article.find("a").eq(2).text().trim(),
+        language: LANGUAGE,
+        languageOptions: [LANGUAGE],
       });
     });
 
@@ -237,7 +242,7 @@ export class WeebCentralDl implements MangaDl {
         chapterId: href.split("/").filter(Boolean).pop() ?? "",
         chapterTitle: title,
         chapterNumber: number,
-        language: "default",
+        language: LANGUAGE,
         scanlator: isOfficial ? "Official" : "Unknown",
         realUrl: href,
         sourceOrder: total - 1 - i,

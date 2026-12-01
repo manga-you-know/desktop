@@ -7,12 +7,20 @@ mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let migrations = vec![Migration {
-        version: 1,
-        description: "Init migration",
-        sql: include_str!("../migrations/0000_init.sql"),
-        kind: MigrationKind::Up,
-    }];
+    let migrations = vec![
+        Migration {
+            version: 1,
+            description: "Init migration",
+            sql: include_str!("../migrations/0000_init.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "Add chapters and change favorites",
+            sql: include_str!("../migrations/0001_reflective_skreet.sql"),
+            kind: MigrationKind::Up,
+        },
+    ];
     #[cfg(target_os = "linux")]
     let runtime = tauri_runtime_cef::Cef::default();
 

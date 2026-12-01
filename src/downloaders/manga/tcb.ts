@@ -8,6 +8,7 @@ const SOURCE = "TCB";
 const SCANLATOR = "TCB Scans";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CHAPTER_NUMBER_REGEX = /\d+(?:\.\d+)?$/;
+const LANGUAGE = "en";
 
 export class TCBScansDl implements MangaDl {
   baseUrl = "https://tcbonepiecechapters.com/";
@@ -82,6 +83,8 @@ export class TCBScansDl implements MangaDl {
       currentCover: cover,
       covers: cover ? [cover] : [],
       source: SOURCE,
+      language: LANGUAGE,
+      languageOptions: [LANGUAGE],
     };
   }
 
@@ -181,7 +184,7 @@ export class TCBScansDl implements MangaDl {
           chapterId,
           chapterTitle: description ? `${base}: ${description}` : base,
           chapterNumber: number ?? "0",
-          language: "default",
+          language: LANGUAGE,
           scanlator: SCANLATOR,
           realUrl: href,
           sourceOrder: total - 1 - i,

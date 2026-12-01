@@ -17,7 +17,7 @@ export const favorites = sqliteTable(
     name: text("name").notNull(),
     folderName: text("folder_name").notNull(),
     link: text("link").notNull(),
-    currentCover: text("cover").notNull(),
+    currentCover: text("current_cover").notNull(),
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
     status: text("status").$type<MangaStatus>().default("unknown"),
@@ -33,6 +33,10 @@ export const favorites = sqliteTable(
       .$type<string[]>()
       .notNull()
       .default([]),
+    language: text("language"),
+    languageOptions: text("language_options", { mode: "json" }).$type<
+      string[]
+    >(),
     rating: real("grade"),
     author: text("author"),
     artist: text("artist"),
@@ -43,48 +47,23 @@ export const favorites = sqliteTable(
     lastFetched: integer("lastFetched", { mode: "timestamp" }).$defaultFn(
       () => new Date(),
     ),
+    lastFetchedChapters: integer("lastFetchedChapters", {
+      mode: "timestamp",
+    }).$defaultFn(() => new Date()),
     updatedAt: integer("update_at", { mode: "timestamp" }).$defaultFn(
       () => new Date(),
     ),
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .notNull()
-      .$defaultFn(() => new Date()),
+    createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
+      () => new Date(),
+    ),
+    meta: text("meta", { mode: "json" })
+      .$type<Record<string, any>>()
+      .default({}),
   },
   /* (t) => [
     unique().on(t.sourceId, t.source, t.type, t.userId),
     index("idx_favorite_user_id").on(t.userId),
   ], */
-);
-
-export const marks = sqliteTable("mark", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  name: text("name").notNull(),
-  /* userId: integer("user_id")
-    .notNull()
-    .references(() => users.id), */
-  color: text("color").default(""),
-});
-
-export const readed = sqliteTable(
-  "readed",
-  {
-    id: integer("id").primaryKey({ autoIncrement: true }),
-    chapterId: text("chapter_id").notNull(),
-    source: text("source").notNull(),
-    language: text("language").default("default"),
-    favoriteId: integer("favorite_id")
-      .notNull()
-      .references(() => favorites.id),
-  },
-  (t) => [
-    unique("idx_readed_composite").on(
-      t.chapterId,
-      t.source,
-      t.language,
-      t.favoriteId,
-    ),
-    index("idx_readed_favorite_id").on(t.favoriteId),
-  ],
 );
 
 export const chapters = sqliteTable(
@@ -114,6 +93,9 @@ export const chapters = sqliteTable(
     uploadDate: integer("uploadDate", { mode: "timestamp" })
       .notNull()
       .$defaultFn(() => new Date(0)),
+    meta: text("meta", { mode: "json" })
+      .$type<Record<string, any>>()
+      .default({}),
   },
   (t) => [
     unique().on(t.sourceId, t.chapterId),
@@ -123,6 +105,37 @@ export const chapters = sqliteTable(
     index("idx_chapter_is_hidden").on(t.isHidden),
     index("idx_chapter_read_at").on(t.readAt),
     index("idx_chapter_fetched_at").on(t.fetchedAt),
+  ],
+);
+
+export const marks = sqliteTable("mark", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  /* userId: integer("user_id")
+    .notNull()
+    .references(() => users.id), */
+  color: text("color").default(""),
+});
+
+export const readed = sqliteTable(
+  "readed",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    chapterId: text("chapter_id").notNull(),
+    source: text("source").notNull(),
+    language: text("language").default("default"),
+    favoriteId: integer("favorite_id").references(() => favorites.id, {
+      onDelete: "no action",
+    }),
+  },
+  (t) => [
+    unique("idx_readed_composite").on(
+      t.chapterId,
+      t.source,
+      t.language,
+      t.favoriteId,
+    ),
+    index("idx_readed_favorite_id").on(t.favoriteId),
   ],
 );
 

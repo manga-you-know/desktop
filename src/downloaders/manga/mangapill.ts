@@ -7,6 +7,7 @@ import type { MangaStatus } from "@/types/status";
 
 const SOURCE = "MangaPill";
 const CARD_SELECTOR = ".grid > div:not([class])";
+const LANGUAGE = "en";
 
 function toStatus(text: string): MangaStatus {
   const value = text.trim().toLowerCase();
@@ -110,6 +111,8 @@ export class MangaPillDl implements MangaDl {
       currentCover: cover,
       covers: cover ? [cover] : [],
       source: SOURCE,
+      language: LANGUAGE,
+      languageOptions: [LANGUAGE],
     };
   }
 
@@ -219,7 +222,7 @@ export class MangaPillDl implements MangaDl {
           chapterId,
           chapterTitle: title,
           chapterNumber: number,
-          language: "default",
+          language: LANGUAGE,
           realUrl: href,
           sourceOrder: total - 1 - i,
           uploadDate: new Date(0),
