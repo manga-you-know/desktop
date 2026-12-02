@@ -78,6 +78,7 @@
   import { emit, listen } from "@tauri-apps/api/event";
   import { delay } from "@/utils";
   import { toast } from "svelte-sonner";
+  import { radiusLevel } from "@/state/stored.svelte";
 
   let isSearchingUpdates = $state(false);
   let version = $state("");
@@ -143,20 +144,31 @@
     "bg-red-500/20": "Gentle blood",
     "bg-orange-500/20": "Strong Autumn",
   };
+
+  const radiusLevelLabel: Record<number, string> = {
+    0: "(razor sharp)",
+    1: "(paper cut)",
+    2: "(sanded edges)",
+    3: "(barely rounded)",
+    4: "(normal)",
+    5: "(soft pillow)",
+    6: "(marshmallow)",
+    7: "(bowling ball)",
+  };
 </script>
 
 <AlertDialog.Root bind:open={$openSettings}>
   <AlertDialog.Content
-    class="flex flex-col items-center pb-0 pt-2 px-2 overflow-hidden"
+    class="flex flex-col items-center overflow-hidden px-2 pb-0 pt-2"
   >
     <!-- <AlertDialog.Header class="font-bold">Settings</AlertDialog.Header> -->
     <div
-      class="flex relative w-[16rem] text-sm items-center justify-center p-1 gap-1 bg-background rounded-xl z-10"
+      class="relative z-10 flex w-[16rem] items-center justify-center gap-1 rounded-xl bg-background p-1 text-sm"
     >
-      <div class="z-[1] absolute w-full h-6">
+      <div class="absolute z-[1] h-6 w-full">
         <div
           class={cn(
-            "h-6 bg-primary mx-2 rounded-lg transition-all duration-500 w-[4.5rem] translate-x-0",
+            "mx-2 h-6 w-[4.5rem] translate-x-0 rounded-lg bg-primary transition-all duration-500",
             // currentTab === "search" && "w-[4rem] translate-x-[4.7rem]",
             currentTab === "appearance" && "w-[6rem] translate-x-[4.7rem]",
             currentTab === "reader" && "w-[4rem] translate-x-[10.9rem]",
@@ -166,7 +178,7 @@
       </div>
       <Button
         class={cn(
-          "z-[2] h-6 w-[4.5rem] rounded-lg duration-500 bg-transparent hover:!bg-secondary/30 !text-primary",
+          "z-[2] h-6 w-[4.5rem] rounded-lg bg-transparent !text-primary duration-500 hover:!bg-secondary/30",
           currentTab === "behavior" && "!text-background hover:bg-primary/20",
         )}
         size="sm"
@@ -179,7 +191,7 @@
       </Button>
       <Button
         class={cn(
-          "z-[2] h-6 w-24 rounded-lg duration-500 bg-transparent hover:!bg-secondary/30 !text-primary",
+          "z-[2] h-6 w-24 rounded-lg bg-transparent !text-primary duration-500 hover:!bg-secondary/30",
           currentTab === "appearance" && "!text-background hover:bg-primary/20",
         )}
         size="sm"
@@ -192,7 +204,7 @@
       </Button>
       <Button
         class={cn(
-          "z-[2] h-6 w-16 rounded-lg duration-500 bg-transparent hover:!bg-secondary/30 !text-primary",
+          "z-[2] h-6 w-16 rounded-lg bg-transparent !text-primary duration-500 hover:!bg-secondary/30",
           currentTab === "reader" && "!text-background hover:bg-primary/20",
         )}
         size="sm"
@@ -205,7 +217,7 @@
       </Button>
     </div>
 
-    <div class="relative overflow-hidden max-h-[75vh] w-full mb-2">
+    <div class="relative mb-2 max-h-[75vh] w-full overflow-hidden">
       <div
         class="flex transition-transform duration-500 ease-in-out"
         style="width: 500%; transform: translateX({currentTab === 'behavior'
@@ -217,18 +229,18 @@
               : '0%'})"
       >
         <ScrollArea
-          class="w-1/5 max-h-[75vh] rounded-3xl select-none mb-2 pr-3 scroll-smooth transition-all duration-500"
+          class="mb-2 max-h-[75vh] w-1/5 select-none scroll-smooth rounded-3xl pr-3 transition-all duration-500"
         >
           <div
-            class="border-b-4 my-4 border-secondary text-center relative rounded-3xl"
+            class="relative my-4 rounded-3xl border-b-4 border-secondary text-center"
           >
             <span
-              class="absolute -top-3 left-1/2 transform -translate-x-1/2 rounded-lg bg-white dark:bg-background px-6 dark:text-gray-300 font-bold select-none"
+              class="absolute -top-3 left-1/2 -translate-x-1/2 transform select-none rounded-lg bg-white px-6 font-bold dark:bg-background dark:text-gray-300"
             >
               Behavior
             </span>
           </div>
-          <Card.Root class="bg-secondary/60 border-0 rounded-3xl">
+          <Card.Root class="rounded-3xl border-0 bg-secondary/60">
             <Card.Content class="flex flex-col gap-4">
               <Label class="text-md">
                 Current version: <span class="text-xl font-bold">
@@ -254,7 +266,7 @@
                     icon={isSearchingUpdates
                       ? "line-md:loading-twotone-loop"
                       : "lucide:search"}
-                    class="w-5 h-5"
+                    class="h-5 w-5"
                   />
                   Search for updates
                 </Button>
@@ -263,7 +275,7 @@
                   <Switch
                     id="auto-update"
                     bind:checked={$autoSearchUpdates}
-                    class="flex-shrink-0 mr-2"
+                    class="mr-2 flex-shrink-0"
                     onCheckedChange={saveSettings}
                   />
                   <Label class="cursor-pointer" for="auto-update">
@@ -291,7 +303,7 @@
               </Label>
             </div> -->
 
-                <div class="flex gap-2 items-center">
+                <div class="flex items-center gap-2">
                   <Switch
                     id="auto-start"
                     bind:checked={autoStart}
@@ -304,9 +316,9 @@
                     Start app with system
                   </Label>
                 </div>
-                <div class="flex gap-2 items-center">
+                <div class="flex items-center gap-2">
                   <Separator
-                    class="border-y-[12px] border-x-2"
+                    class="border-x-2 border-y-[12px]"
                     orientation="vertical"
                   />
                   <Checkbox
@@ -321,7 +333,7 @@
                     Start in background
                   </Label>
                 </div>
-                <div class="flex gap-2 items-center">
+                <div class="flex items-center gap-2">
                   <Switch
                     id="minimize"
                     bind:checked={$closeTray}
@@ -335,7 +347,7 @@
                   <Switch
                     id="show-count-icon"
                     bind:checked={$showCountIcon}
-                    class="flex-shrink-0 mr-2"
+                    class="mr-2 flex-shrink-0"
                     onCheckedChange={saveSettings}
                   />
                   <Label class="cursor-pointer" for="show-count-icon">
@@ -355,7 +367,7 @@
                   <Switch
                     id="open-favorite-chapter"
                     bind:checked={$openFavoriteChapter}
-                    class="flex-shrink-0 mr-2"
+                    class="mr-2 flex-shrink-0"
                     onCheckedChange={saveSettings}
                   />
                   <Label class="cursor-pointer" for="open-favorite-chapter">
@@ -385,7 +397,7 @@
                   </Button>
                 </div>
                 <Label>Notifications</Label>
-                <div class="flex gap-2 items-center">
+                <div class="flex items-center gap-2">
                   <Switch
                     id="notify-update"
                     disabled={!$autoSearchUpdates}
@@ -400,14 +412,14 @@
                   <Switch
                     id="notify-favorites"
                     bind:checked={$notifyFavorites}
-                    class="flex-shrink-0 mr-2"
+                    class="mr-2 flex-shrink-0"
                     onCheckedChange={saveSettings}
                   />
                   <Label class="cursor-pointer" for="notify-favorites">
                     Desktop notification for new chapters from favorites
                   </Label>
                 </div>
-                <div class="flex gap-2 items-center">
+                <div class="flex items-center gap-2">
                   <Switch
                     id="custom-notificator"
                     disabled={!$notifyUpdate && !$notifyFavorites}
@@ -420,7 +432,7 @@
                   </Label>
                 </div>
                 <Button
-                  class="w-44 flex gap-3"
+                  class="flex w-44 gap-3"
                   variant={receivedNotification ? "outline" : "default"}
                   effect={receivedNotification
                     ? "ringHoverSecondary"
@@ -478,22 +490,22 @@
           {#if !IS_MOBILE}{/if}
         </ScrollArea>
         <ScrollArea
-          class="w-1/5 max-h-[75vh] rounded-3xl select-none mb-2 pr-3 scroll-smooth transition-all duration-500"
+          class="mb-2 max-h-[75vh] w-1/5 select-none scroll-smooth rounded-3xl pr-3 transition-all duration-500"
         >
           <div
-            class="border-b-4 my-4 border-secondary text-center relative rounded-3xl"
+            class="relative my-4 rounded-3xl border-b-4 border-secondary text-center"
           >
             <span
-              class="absolute -top-3 left-1/2 transform -translate-x-1/2 rounded-lg bg-white dark:bg-background px-6 dark:text-gray-300 font-bold select-none"
+              class="absolute -top-3 left-1/2 -translate-x-1/2 transform select-none rounded-lg bg-white px-6 font-bold dark:bg-background dark:text-gray-300"
             >
               Appearance
             </span>
           </div>
-          <Card.Root class="bg-secondary/60 border-0 rounded-3xl">
+          <Card.Root class="rounded-3xl border-0 bg-secondary/60">
             <Card.Content class="flex flex-col gap-4">
               <Label>Style</Label>
 
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Slider
                   class="max-w-36"
                   type="single"
@@ -505,7 +517,7 @@
                   disabled={$blackWhiteMode}
                 />
                 <Label
-                  class="cursor-pointer text-nowrap !w-28"
+                  class="!w-28 cursor-pointer text-nowrap"
                   onclick={() => {
                     brightness.set(1);
                     saveSettings();
@@ -517,7 +529,7 @@
                   </span>
                 </Label>
               </div>
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Slider
                   class="max-w-36"
                   type="single"
@@ -529,7 +541,7 @@
                   disabled={$blackWhiteMode}
                 />
                 <Label
-                  class="cursor-pointer text-nowrap !w-28"
+                  class="!w-28 cursor-pointer text-nowrap"
                   onclick={() => {
                     contrast.set(1);
                     saveSettings();
@@ -541,7 +553,7 @@
                   </span>
                 </Label>
               </div>
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Slider
                   class="max-w-36"
                   type="single"
@@ -552,7 +564,7 @@
                   disabled={$blackWhiteMode}
                 />
                 <Label
-                  class="cursor-pointer text-nowrap !w-28"
+                  class="!w-28 cursor-pointer text-nowrap"
                   onclick={() => {
                     saturation.set(1);
                     saveSettings();
@@ -564,7 +576,7 @@
                   </span>
                 </Label>
               </div>
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Slider
                   class="max-w-36"
                   type="single"
@@ -575,7 +587,7 @@
                   disabled={$blackWhiteMode}
                 />
                 <Label
-                  class="cursor-pointer text-nowrap !w-28"
+                  class="!w-28 cursor-pointer text-nowrap"
                   onclick={() => {
                     sepia.set(0);
                     saveSettings();
@@ -587,7 +599,7 @@
                   </span>
                 </Label>
               </div>
-              <div class="flex items-center">
+              <!-- <div class="flex items-center">
                 <Checkbox
                   id="window-effects"
                   bind:checked={$windowEffects}
@@ -596,6 +608,29 @@
                 />
                 <Label class="cursor-pointer" for="window-effects">
                   Window high transparency
+                </Label>
+              </div> -->
+
+              <Label>Rounded corners</Label>
+              <div class="flex items-center gap-2">
+                <Slider
+                  class="max-w-44"
+                  type="single"
+                  step={1}
+                  max={7}
+                  bind:value={radiusLevel.value}
+                />
+                <Label
+                  class="!w-28 cursor-pointer text-nowrap"
+                  onclick={() => {
+                    radiusLevel.set(4);
+                  }}
+                >
+                  Level
+                  <span class="ml-1 text-gray-500">
+                    {radiusLevel.value}
+                    {radiusLevelLabel[radiusLevel.value]}
+                  </span>
                 </Label>
               </div>
               <Label>Filter</Label>
@@ -610,18 +645,19 @@
                 closeButton={false}
               />
 
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Switch
                   id="use-filter"
                   bind:checked={$useFilter}
                   onCheckedChange={saveSettings}
                 />
-                <Label class="cursor-pointer" for="use-filter">Use filter</Label
-                >
+                <Label class="cursor-pointer" for="use-filter">
+                  Use filter
+                </Label>
               </div>
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Separator
-                  class="border-y-[12px] border-x-2"
+                  class="border-x-2 border-y-[12px]"
                   orientation="vertical"
                 />
                 <Switch
@@ -634,7 +670,7 @@
                   Only in reader
                 </Label>
               </div>
-              <div class="flex gap-2 items-center">
+              <div class="flex items-center gap-2">
                 <Switch
                   id="black-white"
                   bind:checked={$blackWhiteMode}
@@ -647,19 +683,19 @@
 
               <Label>Sidebar</Label>
               <div
-                class="flex relative w-[11rem] text-sm items-center justify-center mr-2 p-2 gap-2 bg-background rounded-2xl z-10"
+                class="relative z-10 mr-2 flex w-[11rem] items-center justify-center gap-2 rounded-2xl bg-background p-2 text-sm"
               >
-                <div class="z-[1] absolute w-full h-9">
+                <div class="absolute z-[1] h-9 w-full">
                   <div
                     class={cn(
-                      "h-9 bg-primary mx-2 rounded-xl transition-all duration-300 w-[4.8rem] translate-x-0",
+                      "mx-2 h-9 w-[4.8rem] translate-x-0 rounded-xl bg-primary transition-all duration-300",
                       $sidebarSide === "right" && "translate-x-[5.2rem]",
                     )}
                   ></div>
                 </div>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent",
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
                     $sidebarSide === "left" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -675,7 +711,7 @@
                 </Button>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent ",
+                    "z-[2] h-9 w-24 bg-transparent duration-300 ",
                     $sidebarSide === "right" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -692,12 +728,12 @@
               </div>
 
               <div
-                class="flex relative w-[21rem] text-sm items-center justify-center mr-2 p-2 gap-2 bg-background rounded-2xl z-10"
+                class="relative z-10 mr-2 flex w-[21rem] items-center justify-center gap-2 rounded-2xl bg-background p-2 text-sm"
               >
-                <div class="z-[1] absolute w-full h-9">
+                <div class="absolute z-[1] h-9 w-full">
                   <div
                     class={cn(
-                      "h-9 bg-primary mx-2 rounded-xl transition-all duration-300 w-[5.5rem] translate-x-0",
+                      "mx-2 h-9 w-[5.5rem] translate-x-0 rounded-xl bg-primary transition-all duration-300",
                       $sidebarBehavior === "collapse" &&
                         "w-[5.5rem] translate-x-[5.8rem]",
                       $sidebarBehavior === "on-hover" &&
@@ -707,7 +743,7 @@
                 </div>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent",
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
                     $sidebarBehavior === "expand" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -723,7 +759,7 @@
                 </Button>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent ",
+                    "z-[2] h-9 w-24 bg-transparent duration-300 ",
                     $sidebarBehavior === "collapse" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -739,7 +775,7 @@
                 </Button>
                 <Button
                   class={cn(
-                    "z-[2] h-9 duration-300 bg-transparent",
+                    "z-[2] h-9 bg-transparent duration-300",
                     $sidebarBehavior === "on-hover" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -759,18 +795,19 @@
                   <Label>Theme</Label>
                   <Theme />
                 </div>
-                <div class="flex flex-col gap-2 justify-center">
+                <div class="flex flex-col justify-center gap-2">
                   <Label class="cursor-pointer" for="custom-titlebar">
                     Titlebar
                   </Label>
-                  <div class="flex gap-2 items-center">
+                  <div class="flex items-center gap-2">
                     <Label
                       class="cursor-pointer"
                       onclick={() => {
                         customTitlebar.set(false);
                         saveSettings();
                       }}
-                      >Native
+                    >
+                      Native
                     </Label>
                     <Switch
                       bind:checked={$customTitlebar}
@@ -782,7 +819,8 @@
                         customTitlebar.set(true);
                         saveSettings();
                       }}
-                      >Custom
+                    >
+                      Custom
                     </Label>
                   </div>
                 </div>
@@ -791,35 +829,35 @@
           </Card.Root>
         </ScrollArea>
         <ScrollArea
-          class="w-1/5 max-h-[75vh] rounded-3xl select-none mb-2 pr-3 scroll-smooth transition-all duration-500"
+          class="mb-2 max-h-[75vh] w-1/5 select-none scroll-smooth rounded-3xl pr-3 transition-all duration-500"
         >
           <div
-            class="border-b-4 border-secondary my-5 text-center relative rounded-3xl"
+            class="relative my-5 rounded-3xl border-b-4 border-secondary text-center"
           >
             <span
-              class="absolute -top-3 left-1/2 transform -translate-x-1/2 rounded-lg bg-white dark:bg-background px-4 dark:text-gray-300 font-bold select-none"
+              class="absolute -top-3 left-1/2 -translate-x-1/2 transform select-none rounded-lg bg-white px-4 font-bold dark:bg-background dark:text-gray-300"
             >
               Reader
             </span>
           </div>
 
-          <Card.Root class="bg-secondary/60 border-0 rounded-3xl">
+          <Card.Root class="rounded-3xl border-0 bg-secondary/60">
             <Card.Content class="flex flex-col gap-4">
               <Label>Badges inside reader</Label>
               <div
-                class="w-full inline-flex gap-2 items-center pointer-events-auto"
+                class="pointer-events-auto inline-flex w-full items-center gap-2"
               >
                 <Switch
                   id="chapter-count"
                   bind:checked={$chapterPagesCounter}
                   onCheckedChange={saveSettings}
                 />
-                <Label class="cursor-pointer select-none" for="chapter-count"
-                  >Pages count</Label
-                >
+                <Label class="cursor-pointer select-none" for="chapter-count">
+                  Pages count
+                </Label>
               </div>
               <div
-                class="w-full inline-flex gap-2 items-center pointer-events-auto"
+                class="pointer-events-auto inline-flex w-full items-center gap-2"
               >
                 <Switch
                   id="chapter-percentage"
@@ -834,7 +872,7 @@
                 </Label>
               </div>
               <div
-                class="w-full inline-flex gap-2 items-center pointer-events-auto"
+                class="pointer-events-auto inline-flex w-full items-center gap-2"
               >
                 <Switch
                   id="show-current-chapter"
@@ -849,26 +887,26 @@
                 </Label>
               </div>
               <div
-                class="w-full inline-flex gap-2 items-center pointer-events-auto"
+                class="pointer-events-auto inline-flex w-full items-center gap-2"
               >
                 <Switch
                   id="reader-clock"
                   bind:checked={$readerClock}
                   onCheckedChange={saveSettings}
                 />
-                <Label class="cursor-pointer select-none" for="reader-clock"
-                  >Show clock</Label
-                >
+                <Label class="cursor-pointer select-none" for="reader-clock">
+                  Show clock
+                </Label>
               </div>
 
               <Label>Mark as read</Label>
               <div
-                class="flex relative w-[20rem] text-sm items-center justify-center mr-2 p-2 gap-2 bg-background rounded-2xl z-10"
+                class="relative z-10 mr-2 flex w-[20rem] items-center justify-center gap-2 rounded-2xl bg-background p-2 text-sm"
               >
-                <div class="z-[1] absolute w-full h-9">
+                <div class="absolute z-[1] h-9 w-full">
                   <div
                     class={cn(
-                      "h-9 bg-primary mx-2 rounded-xl transition-all duration-300 w-[6rem] translate-x-0",
+                      "mx-2 h-9 w-[6rem] translate-x-0 rounded-xl bg-primary transition-all duration-300",
                       $markReaded === "end" && "translate-x-[6.5rem]",
                       $markReaded === "manual" && "translate-x-[13rem]",
                     )}
@@ -876,7 +914,7 @@
                 </div>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent",
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
                     $markReaded === "start" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -892,7 +930,7 @@
                 </Button>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent",
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
                     $markReaded === "end" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -908,7 +946,7 @@
                 </Button>
                 <Button
                   class={cn(
-                    "z-[2] h-9 w-24 duration-300 bg-transparent",
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
                     $markReaded === "manual" &&
                       "!text-secondary hover:bg-background/20",
                   )}
@@ -930,9 +968,9 @@
                   bind:checked={$keepReading}
                   onCheckedChange={saveSettings}
                 />
-                <Label for="keep-reading" class="cursor-pointer"
-                  >Keep reading</Label
-                >
+                <Label for="keep-reading" class="cursor-pointer">
+                  Keep reading
+                </Label>
               </div>
               <Button
                 class="w-44"
@@ -952,12 +990,12 @@
                   <Checkbox
                     id="auto-fullscreen"
                     bind:checked={$autoEnterFullscreen}
-                    class="flex-shrink-0 mr-2"
+                    class="mr-2 flex-shrink-0"
                     onCheckedChange={saveSettings}
                   />
-                  <Label class="cursor-pointer" for="auto-fullscreen"
-                    >Enter in fullscreen when reading</Label
-                  >
+                  <Label class="cursor-pointer" for="auto-fullscreen">
+                    Enter in fullscreen when reading
+                  </Label>
                 </div>
               {/if}
             </Card.Content>

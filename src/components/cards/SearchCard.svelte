@@ -8,9 +8,10 @@
   import { dbHelper, mangaOpen } from "@/state/system.svelte";
   import { showInLibrary } from "@/state/stored.svelte";
   import { downloadManager } from "@/store";
+  import type { NewFavorite } from "@/types/favorite";
 
   type Props = {
-    manga: Favorite;
+    manga: NewFavorite;
   };
 
   let { manga }: Props = $props();
@@ -28,7 +29,6 @@
   )}
   onclick={() => {
     mangaOpen.open(manga);
-    console.log(manga);
     /* const key = `${suwaSource.id}::${manga.title}`;
     if (isInLibrary) {
       openedMangas.value[key] = { db: dbHelper.mangasBySourceOrigin[key] };
@@ -64,17 +64,17 @@
         e.stopPropagation();
         const parent = e.currentTarget?.parentElement?.parentElement ?? "";
         if (isInLibrary) {
-          /* dbHelper.deleteSource(
-            dbHelper.sourcesBySourceIdTitle[manga.id + suwaSource.id],
-          ); */
+          dbHelper.deleteManga(
+            dbHelper.mangasBySourceNSourceId[manga.source + manga.sourceId],
+          );
         } else {
           animate(parent, {
             filter: ["blur(2px)", "blur(4px)"],
             duration: 600,
             easing: "easeOutQuad",
           });
-          // await dbHelper.addSource(manga, suwaSource, { refresh: false });
-          if (showInLibrary.value) {
+          await dbHelper.addManga(manga, { refresh: false });
+          if (!showInLibrary.value) {
             await animate(parent, {
               opacity: [1, 0.5, 0],
               translateX: -40,
@@ -90,7 +90,7 @@
           duration: 600,
           easing: "easeOutQuad",
         });
-        // dbHelper.refresh();
+        dbHelper.refresh();
       }}
     >
       <Icon icon={isInLibrary ? "lucide:x" : "lucide:plus"} />

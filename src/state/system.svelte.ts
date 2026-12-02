@@ -1,14 +1,12 @@
 import type { Favorite } from "@/types";
 import { OpenedObject, ValueState } from "./classes.svelte";
-import { db } from "@/lib/db";
+import { db, favorites } from "@/lib/db";
+import type { NewFavorite } from "@/types/favorite";
+import { eq } from "drizzle-orm";
 
 /* export const openedMangas = new ValueState<Record<string, Favorite>>({
   value: {},
 }); */
-
-export const mangaOpen = new OpenedObject<Favorite | undefined>({
-  value: undefined,
-});
 
 class DBHelper {
   rawMangas = $state<Favorite[]>([]);
@@ -30,81 +28,48 @@ class DBHelper {
     // this.rawSources = await db.select().from(sources).all();
   }
 
+  async addManga(
+    manga: NewFavorite,
+    options: {
+      refresh?: boolean;
+      fetchManga?: boolean;
+      fetchChapters?: boolean;
+    } = {
+        refresh: true,
+        fetchManga: false,
+        fetchChapters: false,
+      },
+  ) {
+    const [mangaNew] = await db.insert(favorites).values(manga).returning();
+    if (options.refresh) {
+      this.refresh();
+    }
+    return mangaNew;
+  }
+
   async addSource(
     // mangaFetch: MangaFetch,
     // suwaSource: Source,
-    options: {
+    _options: {
       mangaId?: number;
       refresh: boolean;
     } = { refresh: true },
-  ) {
-    /* mangaFetch = await suwaManager.getMangaScreen(mangaFetch.id);
-    if (!mangaFetch.initialized) {
-      mangaFetch = await suwaManager.fetchManga(mangaFetch.id);
-    }
-    let mangaId = options?.mangaId;
-    if (mangaId === undefined) {
-      const [mangaF] = await db
-        .insert(mangas)
-        .values({
-          title: mangaFetch.title,
-          slugTitle: slugify(mangaFetch.title),
-          currentCover: mangaFetch.thumbnailUrl ?? "",
-          covers: mangaFetch.thumbnailUrl ? [mangaFetch.thumbnailUrl] : [],
-          description: mangaFetch.description,
-          author: mangaFetch.author,
-          artist: mangaFetch.artist,
-          genre: mangaFetch.genre,
-          status: mangaFetch.status,
-          sourceOrigin: `${suwaSource.id}::${mangaFetch.title}`,
-        })
-        .returning();
-      mangaId = mangaF.id;
-    }
-    const source = await db
-      .insert(sources)
-      .values({
-        title: mangaFetch.title,
-        mangaSourceId: mangaId.toString(),
-        sourceId: suwaSource.id,
-        sourceName: suwaSource.displayName,
-        extensionName: suwaSource.name,
-        contentWarning: suwaSource.contentWarning,
-        extensionId: suwaSource.extension.pkgName,
-        description: mangaFetch.description,
-        author: mangaFetch.author,
-        artist: mangaFetch.artist,
-        genre: mangaFetch.genre,
-        language: suwaSource.lang,
-        status: mangaFetch.status,
-        coverUrl: mangaFetch.thumbnailUrl ?? "",
-        coverUrlLastFetched: new Date(
-          mangaFetch.thumbnailUrlLastFetched * 1000,
-        ),
-        iconUrl: suwaSource.iconUrl,
-        realUrl: mangaFetch.realUrl ?? "",
-      })
-      .returning();
+  ) { }
 
-    await db.insert(mangasSources).values({
-      mangaId: mangaId,
-      sourceId: source[0].id,
-    });
-    if (!!options?.refresh) {
-      await this.refresh();
+  async deleteManga(
+    manga: Favorite,
+    options: {
+      refresh?: boolean;
+    } = { refresh: true },
+  ) {
+    console.log(manga);
+    await db.delete(favorites).where(eq(favorites.id, manga.id));
+    if (options.refresh) {
+      this.refresh();
     }
-    const manga = await db.query.mangas.findFirst({
-      with: {
-        sourceLinks: {
-          with: { source: true },
-        },
-      },
-      where: eq(mangas.id, mangaId),
-    });
-    return manga; */
   }
 
-  async deleteSource(source: string) {
+  async deleteSource(_source: string) {
     /* await db.delete(sources).where(eq(sources.id, source.id));
     const mangaSources = await db.select().from(sources);
     .where(eq(sources.mangaId, source.mangaId));
@@ -135,3 +100,7 @@ class TimeH {
 }
 
 export const timeH = new TimeH();
+
+export const mangaOpen = new OpenedObject<Favorite | NewFavorite | undefined>({
+  value: undefined,
+});

@@ -32,7 +32,6 @@ const config: Config = {
         sssmh: {
           raw: "(max-height: 500px)",
         },
-
       },
       transitionDuration: {
         "200": "200ms",
@@ -87,6 +86,9 @@ const config: Config = {
         },
       },
       borderRadius: {
+        "4xl": "calc(var(--radius) + 24px)", // 32px at normal
+        "3xl": "calc(var(--radius) + 16px)", // 24px at normal
+        "2xl": "calc(var(--radius) + 8px)", // 16px at normal
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

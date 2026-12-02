@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "@iconify/svelte";
+  /* import Icon from "@iconify/svelte";
   import { open as openPath } from "@tauri-apps/plugin-shell";
   import {
     Accordion,
@@ -18,10 +18,10 @@
       (a1, a2) => a1 + a2.downloading.length,
       0
     )
-  );
+  ); */
 </script>
 
-<AlertDialog.Root bind:open={$openDownloads}>
+<!-- <AlertDialog.Root bind:open={$openDownloads}>
   <AlertDialog.Content class="flex flex-col items-center justify-center">
     <AlertDialog.Title>Downloads</AlertDialog.Title>
     {#if downloadingCount === 0}
@@ -72,4 +72,4 @@
       </ScrollArea>
     {/if}
   </AlertDialog.Content>
-</AlertDialog.Root>
+</AlertDialog.Root> -->

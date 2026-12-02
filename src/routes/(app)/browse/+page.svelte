@@ -219,65 +219,62 @@
 
     <SelectSource onChange={() => search()} />
   </div>
-  <div class="flex justify-center gap-2 p-2">
-    <Button
-      class="px-3 font-semibold"
-      variant="outline"
-      onclick={async (e) => {
-        animate(e.currentTarget, {
-          filter: ["blur(2px)", "blur(4px)", "blur(0px)"],
-          duration: 800,
-          easing: "easeOutQuad",
-        });
-        if (!showInLibrary.value) {
-          animate("#div-mangas", {
-            filter: ["blur(4px)", "blur(6px)", "blur(0px)"],
-            duration: 600,
-            easing: "easeOutQuad",
-          });
-          await animate(".fetch-card", {
-            opacity: [1, 0.5, 0],
-            translateY: -50,
-            duration: 500,
-            easing: "easeInQuad",
-          });
-        } else {
-          animate("#div-mangas", {
-            filter: ["blur(4px)", "blur(6px)", "blur(0px)"],
-            scale: [1, 0.994, 1],
-            duration: 600,
-            easing: "easeOutQuad",
-          });
-        }
-        showInLibrary.value = !showInLibrary.value;
-      }}
-    >
-      <Checkbox class="pointer-events-none" checked={showInLibrary.value} />
-      Show in library
-    </Button>
-    <Button
-      variant="outline"
-      disabled={!sourceById[$selectedSource].supportsNsfw}
-      onclick={() => {
-        searchNsfw.toggle();
-      }}
-    >
-      <Checkbox class="pointer-events-none" checked={searchNsfw.value} />
-      <Label class="text-md cursor-pointer font-bold !text-red-500">NSFW</Label>
-    </Button>
-  </div>
   <div
     class="parent flex h-full w-full items-start justify-center gap-5 scroll-smooth p-1"
     bind:this={scrollContainer}
     bind:clientWidth={divWidth}
   >
-    {#if searchState === "error" && results.length === 0}
-      <div
-        class="text-md absolute flex w-full justify-center px-10 pt-12 text-primary"
+    <div
+      class="absolute z-[2] mt-0.5 flex items-center justify-center gap-2 rounded-2xl border border-background bg-background/30 p-1 backdrop-blur-sm"
+    >
+      <Button
+        class="px-3 font-semibold"
+        variant="outline"
+        onclick={async (e) => {
+          animate(e.currentTarget, {
+            filter: ["blur(2px)", "blur(4px)", "blur(0px)"],
+            duration: 800,
+            easing: "easeOutQuad",
+          });
+          if (!showInLibrary.value) {
+            animate("#div-mangas", {
+              filter: ["blur(4px)", "blur(6px)", "blur(0px)"],
+              duration: 600,
+              easing: "easeOutQuad",
+            });
+            await animate(".fetch-card", {
+              opacity: [1, 0.5, 0],
+              translateY: -50,
+              duration: 500,
+              easing: "easeInQuad",
+            });
+          } else {
+            animate("#div-mangas", {
+              filter: ["blur(4px)", "blur(6px)", "blur(0px)"],
+              scale: [1, 0.994, 1],
+              duration: 600,
+              easing: "easeOutQuad",
+            });
+          }
+          showInLibrary.value = !showInLibrary.value;
+        }}
       >
-        {lastPage?.message}
-      </div>
-    {/if}
+        <Checkbox class="pointer-events-none" checked={showInLibrary.value} />
+        Show in library
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!sourceById[$selectedSource].supportsNsfw}
+        onclick={() => {
+          searchNsfw.toggle();
+        }}
+      >
+        <Checkbox class="pointer-events-none" checked={searchNsfw.value} />
+        <Label class="text-md cursor-pointer font-bold !text-red-500">
+          NSFW
+        </Label>
+      </Button>
+    </div>
     <div class="absolute flex w-full justify-end pr-8 pt-12">
       <Button
         class={cn(
@@ -308,9 +305,12 @@
       }}
     >
       {#snippet children(row, index)}
+        {#if index === 0}
+          <div class="mt-12 flex w-full flex-col justify-center p-2"></div>
+        {/if}
         <div class="flex w-full justify-center">
           <div class="mb-0.5 inline-flex gap-0.5">
-            {#each row as manga, i (i)}
+            {#each row as manga, i (manga.source + manga.sourceId + i)}
               <SearchCard {manga} />
             {/each}
             {#if row?.length < itemsPerRow}
@@ -367,5 +367,13 @@
         </div>
       {/snippet}
     </VList>
+
+    {#if searchState === "error" && results.length === 0}
+      <div
+        class="text-md absolute flex w-full justify-center px-10 pt-12 text-primary"
+      >
+        {lastPage?.message}
+      </div>
+    {/if}
   </div>
 </div>

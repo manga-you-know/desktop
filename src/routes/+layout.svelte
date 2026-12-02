@@ -64,6 +64,7 @@
   import { addCollection } from "@iconify/svelte";
   import lucide from "@iconify-json/lucide/icons.json";
   import OpenManga from "./(app)/OpenManga.svelte";
+  import { radiusLevel } from "@/state/stored.svelte";
 
   addCollection(lucide);
 
@@ -86,6 +87,21 @@
   const isInput = () => {
     return document.activeElement?.tagName === "INPUT";
   };
+
+  const radii = [0, 0.125, 0.25, 0.375, 0.5, 0.75, 1, 1.5];
+  const fullRadii = [0, 0.25, 0.5, 1];
+
+  const close = "</sty" + "le>";
+
+  let radiusCss = $derived.by(() => {
+    const level = radiusLevel.value;
+    const square = level === 0 ? "*{border-radius:0 !important}" : "";
+    const full =
+      level < 4
+        ? `.rounded-full{border-radius:${fullRadii[level]}rem !important}`
+        : "";
+    return `${"<sty" + "le>"}:root{--radius:${radii[level]}rem}${square}${full}${"</sty" + "le>"}`;
+  });
 
   function handleKeydown(e: KeyboardEvent) {
     const isCtrl = e.metaKey || e.ctrlKey;
@@ -133,6 +149,7 @@
     await initDatabase();
     await migrateDatabase();
   }
+
   async function loadScreenState() {
     isMaximized.set(await window.isMaximized());
     isFullscreen.set(await window.isFullscreen());
@@ -237,6 +254,8 @@
     </div>
   {/if}
 </div>
+
+{@html radiusCss}
 
 <style>
   .filter-effects {

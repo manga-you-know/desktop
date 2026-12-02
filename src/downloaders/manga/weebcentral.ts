@@ -133,7 +133,6 @@ export class WeebCentralDl implements MangaDl {
     }
 
     return {
-      id: 0,
       name: main.find("h1").first().text().trim(),
       folderName: slug,
       link: href,
@@ -191,7 +190,6 @@ export class WeebCentralDl implements MangaDl {
       const cover = this.sourceImg(article);
 
       mangas.push({
-        id: 0,
         name: link.find("div:not([class]):last-child").first().text().trim(),
         folderName: slug,
         link: href,

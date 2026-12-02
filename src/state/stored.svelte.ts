@@ -144,3 +144,11 @@ export const lastPage = new StoredState<string>({
   defaultValue: "/browse",
   store: "navigation",
 });
+
+// Appearance
+
+export const radiusLevel = new StoredState<number>({
+  key: "radius_level",
+  defaultValue: 4,
+  store: "settings",
+});
