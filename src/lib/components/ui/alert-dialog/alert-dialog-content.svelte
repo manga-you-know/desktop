@@ -9,11 +9,11 @@
     blackWhiteMode,
     brightness,
     contrast,
-    customTitlebar,
     saturation,
     sepia,
     theme,
   } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
 
   let {
     ref = $bindable(null),
@@ -33,7 +33,8 @@
   {#if overlay}
     <AlertDialogOverlay
       class={cn(
-        $customTitlebar && "mt-[2.5rem] max-h-[calc(100vh-2.5rem)]",
+        titlebarMode.value === "custom" &&
+          "mt-[2.5rem] max-h-[calc(100vh-2.5rem)]",
         overlayClass,
       )}
     />
@@ -51,7 +52,7 @@
     bind:ref
     class={cn(
       "filter-effects",
-      "bg-accent/70 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-75 data-[state=open]:zoom-in-75 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg -translate-x-[50%] translate-y-[-50%] gap-4 border border-accent p-6 shadow-lg rounded-3xl outline-none ring-0 focus-visible:outline-none focus-visible:ring-0 duration-300 backdrop-blur-sm",
+      "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg -translate-x-[50%] translate-y-[-50%] gap-4 rounded-3xl border border-accent bg-accent/70 p-6 shadow-lg outline-none ring-0 backdrop-blur-sm duration-300 focus-visible:outline-none focus-visible:ring-0 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-75 data-[state=open]:zoom-in-75 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
       $theme === "dark" && "dark",
       $blackWhiteMode && "grayscale",
       className,

@@ -11,11 +11,11 @@
     blackWhiteMode,
     brightness,
     contrast,
-    customTitlebar,
     saturation,
     sepia,
     theme,
   } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
 
   let {
     ref = $bindable(null),
@@ -39,7 +39,8 @@
   {#if overlay}
     <Dialog.Overlay
       class={cn(
-        $customTitlebar && "mt-[2.5rem] max-h-[calc(100vh-2.5rem)]",
+        titlebarMode.value === "custom" &&
+          "mt-[2.5rem] max-h-[calc(100vh-2.5rem)]",
         $blackWhiteMode && "grayscale",
         overlayClass,
       )}

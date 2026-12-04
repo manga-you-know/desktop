@@ -78,7 +78,7 @@
   import { emit, listen } from "@tauri-apps/api/event";
   import { delay } from "@/utils";
   import { toast } from "svelte-sonner";
-  import { radiusLevel } from "@/state/stored.svelte";
+  import { radiusLevel, titlebarMode } from "@/state/stored.svelte";
 
   let isSearchingUpdates = $state(false);
   let version = $state("");
@@ -247,42 +247,41 @@
                   v{version}
                 </span>
               </Label>
-              {#if !IS_MOBILE}
-                <Button
-                  class="w-44 "
-                  effect="ringHover"
-                  disabled={isSearchingUpdates}
-                  onclick={async () => {
-                    if ($updateInfo.updateAvailable) {
-                      openUpdate.set(true);
-                      return;
-                    }
-                    isSearchingUpdates = true;
-                    await checkForAppUpdates(true);
-                    isSearchingUpdates = false;
-                  }}
-                >
-                  <Icon
-                    icon={isSearchingUpdates
-                      ? "line-md:loading-twotone-loop"
-                      : "lucide:search"}
-                    class="h-5 w-5"
-                  />
-                  Search for updates
-                </Button>
-                <Label>System</Label>
-                <div class="flex items-center">
-                  <Switch
-                    id="auto-update"
-                    bind:checked={$autoSearchUpdates}
-                    class="mr-2 flex-shrink-0"
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="auto-update">
-                    Auto check for updates
-                  </Label>
-                </div>
-                <!-- <div class="flex items-center">
+              <Button
+                class="w-44 "
+                effect="ringHover"
+                disabled={isSearchingUpdates}
+                onclick={async () => {
+                  if ($updateInfo.updateAvailable) {
+                    openUpdate.set(true);
+                    return;
+                  }
+                  isSearchingUpdates = true;
+                  await checkForAppUpdates(true);
+                  isSearchingUpdates = false;
+                }}
+              >
+                <Icon
+                  icon={isSearchingUpdates
+                    ? "line-md:loading-twotone-loop"
+                    : "lucide:search"}
+                  class="h-5 w-5"
+                />
+                Search for updates
+              </Button>
+              <Label>System</Label>
+              <div class="flex items-center">
+                <Switch
+                  id="auto-update"
+                  bind:checked={$autoSearchUpdates}
+                  class="mr-2 flex-shrink-0"
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="auto-update">
+                  Auto check for updates
+                </Label>
+              </div>
+              <!-- <div class="flex items-center">
               <Checkbox
                 id="discord-integration"
                 bind:checked={$discordIntegration}
@@ -303,169 +302,151 @@
               </Label>
             </div> -->
 
-                <div class="flex items-center gap-2">
-                  <Switch
-                    id="auto-start"
-                    bind:checked={autoStart}
-                    onCheckedChange={async (value) => {
-                      value ? await enable() : await disable();
-                      await store?.set("auto_start", value);
-                    }}
-                  />
-                  <Label class="cursor-pointer" for="auto-start">
-                    Start app with system
-                  </Label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Separator
-                    class="border-x-2 border-y-[12px]"
-                    orientation="vertical"
-                  />
-                  <Checkbox
-                    id="start-in-tray"
-                    disabled={!autoStart}
-                    bind:checked={startInTray}
-                    onCheckedChange={async (value) => {
-                      await store?.set("start_in_tray", value);
-                    }}
-                  />
-                  <Label class="cursor-pointer" for="start-in-tray">
-                    Start in background
-                  </Label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Switch
-                    id="minimize"
-                    bind:checked={$closeTray}
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="minimize">
-                    When closed, keep running in background
-                  </Label>
-                </div>
-                <div class="flex items-center">
-                  <Switch
-                    id="show-count-icon"
-                    bind:checked={$showCountIcon}
-                    class="mr-2 flex-shrink-0"
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="show-count-icon">
-                    Show count of favorites with chapter to read in icon
-                  </Label>
-                </div>
-                <div class="flex flex-col gap-2">
-                  <Label>Default reading language</Label>
-                  <Language
-                    bind:selectedLanguage={$preferableLanguage}
-                    onChange={saveSettings}
-                    languageOptions={LANGUAGE_OPTIONS}
-                  />
-                </div>
-                <Label>Favorite</Label>
-                <div class="flex items-center">
-                  <Switch
-                    id="open-favorite-chapter"
-                    bind:checked={$openFavoriteChapter}
-                    class="mr-2 flex-shrink-0"
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="open-favorite-chapter">
-                    Click on favorite card opens the next chapter
-                  </Label>
-                </div>
-                <Label>Download path</Label>
-                <div class="inline-flex">
-                  <Input
-                    class="w-80 rounded-r-none"
-                    id="downloadPath"
-                    placeholder="Path base for download"
-                    floatingLabel
-                    readonly
-                    required
-                    variant="outline"
-                    onchange={saveSettings}
-                    onenter={saveSettings}
-                    bind:value={$downloadPath}
-                  />
-                  <Button
-                    class="rounded-l-none"
-                    variant="outline"
-                    onclick={pickFolder}
-                  >
-                    <Icon class="!size-4" icon="lucide:paperclip" />
-                  </Button>
-                </div>
-                <Label>Notifications</Label>
-                <div class="flex items-center gap-2">
-                  <Switch
-                    id="notify-update"
-                    disabled={!$autoSearchUpdates}
-                    bind:checked={$notifyUpdate}
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="notify-update">
-                    Desktop notication for new updates
-                  </Label>
-                </div>
-                <div class="flex items-center">
-                  <Switch
-                    id="notify-favorites"
-                    bind:checked={$notifyFavorites}
-                    class="mr-2 flex-shrink-0"
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="notify-favorites">
-                    Desktop notification for new chapters from favorites
-                  </Label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Switch
-                    id="custom-notificator"
-                    disabled={!$notifyUpdate && !$notifyFavorites}
-                    bind:checked={$customNotificator}
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="custom-notificator">
-                    Custom notifications (not natives & they open the chapter
-                    when clicked)
-                  </Label>
-                </div>
-                <Button
-                  class="flex w-44 gap-3"
-                  variant={receivedNotification ? "outline" : "default"}
-                  effect={receivedNotification
-                    ? "ringHoverSecondary"
-                    : "ringHover"}
-                  onclick={async () => {
-                    await notify(
-                      "One Piece",
-                      "+1 thrilion chapters",
-                      "insane_click",
-                      true,
-                    );
-                    await listen("insane_click", async () => {
-                      if (receivedNotification) return;
-                      receivedNotification = true;
-                      await delay(2500);
-                      receivedNotification = false;
-                    });
+              <div class="flex items-center gap-2">
+                <Switch
+                  id="auto-start"
+                  bind:checked={autoStart}
+                  onCheckedChange={async (value) => {
+                    value ? await enable() : await disable();
+                    await store?.set("auto_start", value);
                   }}
+                />
+                <Label class="cursor-pointer" for="auto-start">
+                  Start app with system
+                </Label>
+              </div>
+              <div class="flex items-center gap-2">
+                <Separator
+                  class="border-x-2 border-y-[12px]"
+                  orientation="vertical"
+                />
+                <Checkbox
+                  id="start-in-tray"
+                  disabled={!autoStart}
+                  bind:checked={startInTray}
+                  onCheckedChange={async (value) => {
+                    await store?.set("start_in_tray", value);
+                  }}
+                />
+                <Label class="cursor-pointer" for="start-in-tray">
+                  Start in background
+                </Label>
+              </div>
+              <div class="flex items-center gap-2">
+                <Switch
+                  id="minimize"
+                  bind:checked={$closeTray}
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="minimize">
+                  When closed, keep running in background
+                </Label>
+              </div>
+              <div class="flex items-center">
+                <Switch
+                  id="show-count-icon"
+                  bind:checked={$showCountIcon}
+                  class="mr-2 flex-shrink-0"
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="show-count-icon">
+                  Show count of favorites with chapter to read in icon
+                </Label>
+              </div>
+              <div class="flex flex-col gap-2">
+                <Label>Default reading language</Label>
+                <Language
+                  bind:selectedLanguage={$preferableLanguage}
+                  onChange={saveSettings}
+                  languageOptions={LANGUAGE_OPTIONS}
+                />
+              </div>
+              <Label>Favorite</Label>
+              <div class="flex items-center">
+                <Switch
+                  id="open-favorite-chapter"
+                  bind:checked={$openFavoriteChapter}
+                  class="mr-2 flex-shrink-0"
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="open-favorite-chapter">
+                  Click on favorite card opens the next chapter
+                </Label>
+              </div>
+              <Label>Download path</Label>
+              <div class="inline-flex">
+                <Input
+                  class="w-80 rounded-r-none"
+                  id="downloadPath"
+                  placeholder="Path base for download"
+                  floatingLabel
+                  readonly
+                  required
+                  variant="outline"
+                  onchange={saveSettings}
+                  onenter={saveSettings}
+                  bind:value={$downloadPath}
+                />
+                <Button
+                  class="rounded-l-none"
+                  variant="outline"
+                  onclick={pickFolder}
                 >
-                  <Icon
-                    class="!size-5"
-                    icon={receivedNotification
-                      ? "lucide:check"
-                      : "material-symbols:notifications-rounded"}
-                  />
-                  {receivedNotification
-                    ? "Click received!"
-                    : "Test notification"}
+                  <Icon class="!size-4" icon="lucide:paperclip" />
                 </Button>
-              {:else}
-                <Label>Theme</Label>
-                <Theme />
-              {/if}
+              </div>
+              <Label>Notifications</Label>
+              <div class="flex items-center gap-2">
+                <Switch
+                  id="notify-update"
+                  disabled={!$autoSearchUpdates}
+                  bind:checked={$notifyUpdate}
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="notify-update">
+                  Desktop notication for new updates
+                </Label>
+              </div>
+              <div class="flex items-center">
+                <Switch
+                  id="notify-favorites"
+                  bind:checked={$notifyFavorites}
+                  class="mr-2 flex-shrink-0"
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="notify-favorites">
+                  Desktop notification for new chapters from favorites
+                </Label>
+              </div>
+              <Button
+                class="flex w-44 gap-3"
+                variant={receivedNotification ? "outline" : "default"}
+                effect={receivedNotification
+                  ? "ringHoverSecondary"
+                  : "ringHover"}
+                onclick={async () => {
+                  await notify(
+                    "One Piece",
+                    "+1 thrilion chapters",
+                    "insane_click",
+                    true,
+                  );
+                  await listen("insane_click", async () => {
+                    if (receivedNotification) return;
+                    receivedNotification = true;
+                    await delay(2500);
+                    receivedNotification = false;
+                  });
+                }}
+              >
+                <Icon
+                  class="!size-5"
+                  icon={receivedNotification
+                    ? "lucide:check"
+                    : "material-symbols:notifications-rounded"}
+                />
+                {receivedNotification ? "Click received!" : "Test notification"}
+              </Button>
               <div class="flex gap-3">
                 <Button class="w-44" effect="ringHover" onclick={relaunch}>
                   <Icon icon="ic:round-refresh" class="!size-5" />
@@ -487,7 +468,6 @@
               </div>
             </Card.Content>
           </Card.Root>
-          {#if !IS_MOBILE}{/if}
         </ScrollArea>
         <ScrollArea
           class="mb-2 max-h-[75vh] w-1/5 select-none scroll-smooth rounded-3xl pr-3 transition-all duration-500"
@@ -614,7 +594,7 @@
               <Label>Rounded corners</Label>
               <div class="flex items-center gap-2">
                 <Slider
-                  class="max-w-44"
+                  class="max-w-32"
                   type="single"
                   step={1}
                   max={7}
@@ -701,7 +681,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$sidebarSide === "left" ? "ringHover" : null}
                   onclick={() => {
                     $sidebarSide = "left";
                     saveSettings();
@@ -717,7 +696,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$sidebarSide === "right" ? "ringHover" : null}
                   onclick={() => {
                     $sidebarSide = "right";
                     saveSettings();
@@ -749,7 +727,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$sidebarBehavior === "expand" ? "ringHover" : null}
                   onclick={() => {
                     $sidebarBehavior = "expand";
                     saveSettings();
@@ -765,7 +742,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$sidebarBehavior === "collapse" ? "ringHover" : null}
                   onclick={() => {
                     $sidebarBehavior = "collapse";
                     saveSettings();
@@ -781,7 +757,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$sidebarBehavior === "on-hover" ? "ringHover" : null}
                   onclick={() => {
                     $sidebarBehavior = "on-hover";
                     saveSettings();
@@ -790,16 +765,65 @@
                   Expand on hover
                 </Button>
               </div>
-              <div class="flex gap-24">
-                <div class="flex flex-col gap-2">
-                  <Label>Theme</Label>
-                  <Theme />
+
+              <Label class="cursor-pointer">Titlebar</Label>
+
+              <div
+                class="relative z-10 mr-2 flex w-[17rem] items-center justify-center gap-2 rounded-2xl bg-background p-2 text-sm"
+              >
+                <div class="absolute z-[1] h-9 w-full">
+                  <div
+                    class={cn(
+                      "mx-2 h-9 w-20 translate-x-0 rounded-xl bg-primary transition-all duration-300",
+                      titlebarMode.value === "native" && "translate-x-[5.5rem]",
+                      titlebarMode.value === "none" && "translate-x-[11rem]",
+                    )}
+                  ></div>
                 </div>
-                <div class="flex flex-col justify-center gap-2">
-                  <Label class="cursor-pointer" for="custom-titlebar">
-                    Titlebar
-                  </Label>
-                  <div class="flex items-center gap-2">
+                <Button
+                  class={cn(
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
+                    titlebarMode.value === "custom" &&
+                      "!text-secondary hover:bg-background/20",
+                  )}
+                  size="sm"
+                  variant="secondary"
+                  onclick={() => {
+                    titlebarMode.set("custom");
+                  }}
+                >
+                  Custom
+                </Button>
+                <Button
+                  class={cn(
+                    "z-[2] h-9 w-24 bg-transparent duration-300 ",
+                    titlebarMode.value === "native" &&
+                      "!text-secondary hover:bg-background/20",
+                  )}
+                  size="sm"
+                  variant="secondary"
+                  onclick={() => {
+                    titlebarMode.set("native");
+                  }}
+                >
+                  Native
+                </Button>
+                <Button
+                  class={cn(
+                    "z-[2] h-9 w-24 bg-transparent duration-300",
+                    titlebarMode.value === "none" &&
+                      "!text-secondary hover:bg-background/20",
+                  )}
+                  size="sm"
+                  variant="secondary"
+                  onclick={() => {
+                    titlebarMode.set("none");
+                  }}
+                >
+                  None
+                </Button>
+              </div>
+              <!-- <div class="flex items-center gap-2">
                     <Label
                       class="cursor-pointer"
                       onclick={() => {
@@ -822,8 +846,13 @@
                     >
                       Custom
                     </Label>
-                  </div>
+                  </div> -->
+              <div class="flex gap-24">
+                <div class="flex flex-col gap-2">
+                  <Label>Theme</Label>
+                  <Theme />
                 </div>
+                <div class="flex flex-col justify-center gap-2"></div>
               </div>
             </Card.Content>
           </Card.Root>
@@ -920,7 +949,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$markReaded === "start" ? "ringHover" : null}
                   onclick={() => {
                     $markReaded = "start";
                     saveSettings();
@@ -936,7 +964,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$markReaded === "end" ? "ringHover" : null}
                   onclick={() => {
                     $markReaded = "end";
                     saveSettings();
@@ -952,7 +979,6 @@
                   )}
                   size="sm"
                   variant="secondary"
-                  effect={$markReaded === "manual" ? "ringHover" : null}
                   onclick={() => {
                     $markReaded = "manual";
                     saveSettings();
@@ -985,19 +1011,17 @@
                 Clear cache
               </Button>
 
-              {#if !IS_MOBILE}
-                <div class="flex items-center">
-                  <Checkbox
-                    id="auto-fullscreen"
-                    bind:checked={$autoEnterFullscreen}
-                    class="mr-2 flex-shrink-0"
-                    onCheckedChange={saveSettings}
-                  />
-                  <Label class="cursor-pointer" for="auto-fullscreen">
-                    Enter in fullscreen when reading
-                  </Label>
-                </div>
-              {/if}
+              <div class="flex items-center">
+                <Checkbox
+                  id="auto-fullscreen"
+                  bind:checked={$autoEnterFullscreen}
+                  class="mr-2 flex-shrink-0"
+                  onCheckedChange={saveSettings}
+                />
+                <Label class="cursor-pointer" for="auto-fullscreen">
+                  Enter in fullscreen when reading
+                </Label>
+              </div>
             </Card.Content>
           </Card.Root>
         </ScrollArea>

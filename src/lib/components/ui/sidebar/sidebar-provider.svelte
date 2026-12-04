@@ -10,7 +10,8 @@
     SIDEBAR_WIDTH_ICON,
   } from "./constants.js";
   import { setSidebar } from "./context.svelte.js";
-  import { customTitlebar, sidebarSide, windowEffects } from "@/store";
+  import { sidebarSide, windowEffects } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
 
   let {
     ref = $bindable(null),
@@ -50,7 +51,9 @@
     style="--sidebar-width: {SIDEBAR_WIDTH}; --sidebar-width-icon: {SIDEBAR_WIDTH_ICON}; {style}"
     class={cn(
       "group/sidebar-wrapper flex w-full",
-      $customTitlebar ? "min-h-[calc(100vh-2.5rem)]" : "min-h-svh",
+      titlebarMode.value === "custom"
+        ? "min-h-[calc(100vh-2.5rem)]"
+        : "min-h-svh",
       $windowEffects
         ? "has-[[data-variant=inset]]:bg-transparent"
         : "has-[[data-variant=inset]]:bg-sidebar/60",

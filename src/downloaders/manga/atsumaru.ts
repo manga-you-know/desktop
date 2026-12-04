@@ -377,6 +377,7 @@ export class AtsumaruDl implements MangaDl {
           parseDate(a.createdAt).getTime() - parseDate(b.createdAt).getTime(),
       )
       .map((c, i): NewChapter => ({
+        source: SOURCE,
         sourceId: mangaId,
         chapterId: `${mangaId}${CHAPTER_ID_SEPARATOR}${c.id}`,
         chapterTitle: c.title?.trim() || `Chapter ${c.number}`,

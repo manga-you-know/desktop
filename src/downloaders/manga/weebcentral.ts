@@ -236,6 +236,7 @@ export class WeebCentralDl implements MangaDl {
         : (title.match(/\d+(?:\.\d+)?/g)?.at(-1) ?? "0");
 
       return {
+        source: SOURCE,
         sourceId: mangaId,
         chapterId: href.split("/").filter(Boolean).pop() ?? "",
         chapterTitle: title,

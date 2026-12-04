@@ -202,6 +202,7 @@ export class TaosectDl implements MangaDl {
       const title = c.nome_capitulo ?? "";
       const slug = c.slug ?? "";
       return {
+        source: SOURCE,
         sourceId: mangaId,
         chapterId: `${mangaId}/${slug}`,
         chapterTitle: title,

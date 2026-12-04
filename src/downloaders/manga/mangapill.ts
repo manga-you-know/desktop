@@ -218,6 +218,7 @@ export class MangaPillDl implements MangaDl {
 
       return [
         {
+          source: SOURCE,
           sourceId: mangaId,
           chapterId,
           chapterTitle: title,

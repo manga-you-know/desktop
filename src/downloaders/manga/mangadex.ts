@@ -295,6 +295,7 @@ export class MangaDexDl implements MangaDl {
         : "No Group";
 
     return {
+      source: SOURCE,
       sourceId: mangaId,
       chapterId: chapter.id,
       chapterTitle: decodeEntities(parts.join(" ") || "Oneshot"),

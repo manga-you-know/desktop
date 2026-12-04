@@ -30,7 +30,8 @@
   import type { Snippet } from "svelte";
   import SheetOverlay from "./sheet-overlay.svelte";
   import { cn } from "$lib/utils.js";
-  import { customTitlebar, theme } from "@/store";
+  import { theme } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
 
   let {
     ref = $bindable(null),
@@ -52,7 +53,10 @@
 
 <SheetPrimitive.Portal {...portalProps}>
   <SheetOverlay
-    class={cn($customTitlebar && "h-[calc(100vh-2.5rem)] mt-10", overlayClass)}
+    class={cn(
+      titlebarMode.value === "custom" && "mt-10 h-[calc(100vh-2.5rem)]",
+      overlayClass,
+    )}
   />
   <SheetPrimitive.Content
     onInteractOutside={(e) => {
@@ -68,7 +72,7 @@
     class={cn(
       sheetVariants({ side }),
       $theme === "dark" && "dark",
-      $customTitlebar && "h-[calc(100vh-2.5rem)] mt-10",
+      titlebarMode.value === "custom" && "mt-10 h-[calc(100vh-2.5rem)]",
       className,
     )}
     {...restProps}
@@ -76,7 +80,7 @@
     {@render children?.()}
     {#if closeButton}
       <SheetPrimitive.Close
-        class="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none"
+        class="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
       >
         <X class="size-4" />
         <span class="sr-only">Close</span>

@@ -1,8 +1,8 @@
-import type { Favorite } from "@/types";
+import type { Chapter, Favorite, Readed } from "@/types";
 import { OpenedObject, ValueState } from "./classes.svelte";
-import { db, favorites } from "@/lib/db";
+import { chapters, db, favorites, readed } from "@/lib/db";
 import type { NewFavorite } from "@/types/favorite";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 /* export const openedMangas = new ValueState<Record<string, Favorite>>({
   value: {},
@@ -18,6 +18,43 @@ class DBHelper {
   async refresh() {
     this.refreshMangas();
     // this.refreshSources();
+  }
+
+  async checkReadeds(chaps: Chapter[]): Promise<Chapter[]> {
+    const readeds = await db.select().from(readed).all();
+    if (readeds.length === 0) {
+      return chaps;
+    }
+    const readedsBySourceNChapter: Record<string, Readed> = Object.fromEntries(
+      readeds.map((r) => [r.source + r.chapterId, r]),
+    );
+    const readedsIdToDelete: number[] = [];
+    const chaptersIdToMarkRead = chaps
+      .filter((c) => {
+        if (!!readedsBySourceNChapter[c.source + c.chapterId]) {
+          readedsIdToDelete.push(
+            readedsBySourceNChapter[c.source + c.chapterId].id,
+          );
+          return true;
+        }
+        return false;
+      })
+      .map((c) => c.id);
+    db.delete(readed).where(inArray(readed.id, readedsIdToDelete));
+    await db
+      .update(chapters)
+      .set({ isRead: true })
+      .where(inArray(chapters.id, chaptersIdToMarkRead));
+    return chaps.map((c) => {
+      if (chaptersIdToMarkRead.includes(c.id)) {
+        return {
+          ...c,
+          isRead: true,
+        };
+      } else {
+        return c;
+      }
+    });
   }
 
   async refreshMangas() {

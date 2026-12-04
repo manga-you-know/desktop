@@ -173,13 +173,13 @@ export async function loadSettings() {
   );
   if (get(lastPage) !== "/browse") goto(get(lastPage));
   const isDecorated = await window.isDecorated();
-  if (get(customTitlebar)) {
+  /* if (get(customTitlebar)) {
     if (isDecorated) window.setDecorations(false);
   } else {
     if (!isDecorated) {
       window.setDecorations(true);
     }
-  }
+  } */
   if (get(showCountIcon)) {
     updateBadge();
   } else {
@@ -193,7 +193,7 @@ export async function loadSettings() {
   if (get(downloadPath) === "Mangas") {
     downloadPath.set("Mangas/");
   }
-  verifyCustomNotificator();
+  // verifyCustomNotificator();
 }
 
 export async function saveSettings() {
@@ -203,14 +203,14 @@ export async function saveSettings() {
       async ([key, { store }]) => await loadedSettings.set(key, get(store)),
     ),
   );
-  const isDecorated = await window.isDecorated();
+  /* const isDecorated = await window.isDecorated();
   if (get(customTitlebar)) {
     if (isDecorated) window.setDecorations(false);
   } else {
     if (!isDecorated) {
       window.setDecorations(true);
     }
-  }
+  } */
   if (get(showCountIcon)) {
     updateBadge();
   } else {
@@ -221,7 +221,7 @@ export async function saveSettings() {
   } else {
     removeBlurWindow();
   }
-  verifyCustomNotificator();
+  // verifyCustomNotificator();
 }
 
 export async function resetSettings() {

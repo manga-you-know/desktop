@@ -19,7 +19,6 @@
     brightness,
     closeTray,
     contrast,
-    customTitlebar,
     filter,
     filterReader,
     isFullscreen,
@@ -33,6 +32,7 @@
     useFilter,
     windowEffects,
   } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
   import {
     checkForAppUpdates,
     initDatabase,
@@ -240,11 +240,11 @@
         )}
         style="--contrast: {$contrast}; --brightness: {$brightness}; --saturation: {$saturation}; --sepia: {$sepia};"
       >
-        {#if $customTitlebar}
+        {#if titlebarMode.value === "custom"}
           <TitleBar />
         {/if}
         <div
-          class={$isFullscreen || !$customTitlebar
+          class={$isFullscreen || titlebarMode.value !== "custom"
             ? "max-h-screen overflow-hidden"
             : "max-h-[calc(100vh-2.5rem)] overflow-hidden"}
         >

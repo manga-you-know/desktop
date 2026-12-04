@@ -180,6 +180,7 @@ export class TCBScansDl implements MangaDl {
 
       return [
         {
+          source: SOURCE,
           sourceId: mangaId,
           chapterId,
           chapterTitle: description ? `${base}: ${description}` : base,

@@ -73,6 +73,7 @@ export const chapters = sqliteTable(
     favoriteId: integer("favorite_id").references(() => favorites.id, {
       onDelete: "set null",
     }),
+    source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
     chapterId: text("chapter_id").notNull(),
     chapterTitle: text("chapter_title"),

@@ -10,7 +10,7 @@ let cacheStore: Store | null = null;
 let fetchedStore: Store | null = null;
 let defaultData: Record<string, any> = null!;
 let loadingPromise: Promise<Record<string, any>> | null = null;
-// const window = getCurrentWindow();
+const window = getCurrentWindow();
 
 type StoreKey = "settings" | "navigation" | "server" | "cache" | "fetched";
 
@@ -151,4 +151,22 @@ export const radiusLevel = new StoredState<number>({
   key: "radius_level",
   defaultValue: 4,
   store: "settings",
+});
+
+export const titlebarMode = new StoredState<"custom" | "native" | "none">({
+  key: "titlebar_mode",
+  defaultValue: "custom",
+  store: "settings",
+  onchange: async (mode) => {
+    const isDecorated = await window.isDecorated();
+    if (mode === "native") {
+      if (!isDecorated) {
+        window.setDecorations(true);
+      }
+    } else {
+      if (mode === "custom" || mode === "none") {
+        if (isDecorated) window.setDecorations(false);
+      }
+    }
+  },
 });

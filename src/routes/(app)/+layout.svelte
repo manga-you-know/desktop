@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Sidebar as SidebarProv } from "@/lib/components";
   import { Sidebar, BottomNavigation } from "@/components";
-  import { customTitlebar, sidebarBehavior, sidebarSide } from "@/store";
+  import { sidebarBehavior, sidebarSide } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
   import { page } from "$app/state";
   import { fly } from "svelte/transition";
   import { saveSettings } from "@/functions";
@@ -63,7 +64,9 @@
           <div
             class={cn(
               "absolute w-full pb-5",
-              $customTitlebar ? "h-[calc(100vh-2.8rem)]" : "h-[99vh]",
+              titlebarMode.value === "custom"
+                ? "h-[calc(100vh-2.8rem)]"
+                : "h-[99vh]",
             )}
             in:fly={{
               y: getTransitionY(

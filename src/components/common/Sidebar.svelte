@@ -20,7 +20,6 @@
     favoritesLoaded,
     theme,
     openInfo,
-    customTitlebar,
     globalChapters,
     chaptersCache,
     downloadManager,
@@ -28,6 +27,7 @@
     keepReading,
     sidebarSide,
   } from "@/store";
+  import { titlebarMode } from "@/state/stored.svelte";
   import Icon from "@iconify/svelte";
   import type { Downloading, FavoriteLoaded } from "@/types";
   import { useSidebar } from "@/lib/components/ui/sidebar";
@@ -121,7 +121,7 @@
 </script>
 
 <Sidebar.Root
-  class={cn("border-0 px-0 pb-0", $customTitlebar && "pt-7")}
+  class={cn("border-0 px-0 pb-0", titlebarMode.value === "custom" && "pt-7")}
   {variant}
   side={$sidebarSide}
   collapsible="icon"
