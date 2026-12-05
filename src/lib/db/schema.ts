@@ -14,8 +14,8 @@ export const favorites = sqliteTable(
   "favorite",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    name: text("name").notNull(),
-    folderName: text("folder_name").notNull(),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
     link: text("link").notNull(),
     currentCover: text("current_cover").notNull(),
     source: text("source").notNull(),
@@ -109,6 +109,128 @@ export const chapters = sqliteTable(
   ],
 );
 
+export const categories = sqliteTable("categories", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  description: text("description"),
+  iconUrl: text("icon_url"),
+  sortIndex: integer("sort_index"),
+  isPinned: integer("is_pinned", { mode: "boolean" }).default(false),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  meta: text("meta", { mode: "json" }).$type<Record<string, any>>().default({}),
+});
+
+export const categoriesMangas = sqliteTable(
+  "categories_mangas",
+  {
+    categoryId: integer("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    mangaId: integer("manga_id")
+      .notNull()
+      .references(() => favorites.id, {
+        onDelete: "cascade",
+      }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    sortIndex: integer("sort_index"),
+  },
+  (t) => [
+    unique().on(t.categoryId, t.mangaId),
+    index("idx_categories_mangas_manga_id").on(t.mangaId),
+  ],
+);
+
+export const groups = sqliteTable("groups", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  description: text("description"),
+  iconUrl: text("icon_url"),
+  sortIndex: integer("sort_index"),
+  isPinned: integer("is_pinned", { mode: "boolean" }).default(false),
+  filters: text("filters", { mode: "json" })
+    .$type<Record<string, Record<string, any>>[]>()
+    .default([]),
+  ordersBy: text("orders", { mode: "json" })
+    .$type<Record<string, string>[]>()
+    .default([]),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  meta: text("meta", { mode: "json" }).$type<Record<string, any>>().default({}),
+});
+
+export const savedPanels = sqliteTable(
+  "saved_panels",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    mangaId: integer("manga_id").references(() => favorites.id, {
+      onDelete: "set null",
+    }),
+    chapterId: integer("chapter_id").references(() => chapters.id, {
+      onDelete: "set null",
+    }),
+    source: text("source"),
+    path: text("path").notNull(),
+    title: text("title"),
+    note: text("note"),
+    page: text("page"),
+    mangaTitle: text("manga_title"),
+    chapterTitle: text("chapter_title"),
+    chapterNumber: text("chapter_number"),
+    isCropped: integer("is_cropped", { mode: "boolean" }).default(false),
+    isFavorite: integer("is_favorite", { mode: "boolean" }).default(false),
+    isHidden: integer("is_hidden", { mode: "boolean" }).default(false),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    meta: text("meta", { mode: "json" })
+      .$type<Record<string, any>>()
+      .default({}),
+  },
+  (t) => [
+    index("idx_saved_panels_manga_id").on(t.mangaId),
+    index("idx_saved_panels_is_favorite").on(t.isFavorite),
+    index("idx_saved_panels_is_hidden").on(t.isHidden),
+  ],
+);
+
+type LogLevel = "LOW" | "NORMAL" | "HIGH" | "WARNING" | "ERROR";
+type LogKind = "NEW_CHAPTERS" | "FETCH_ERROR";
+
+export const logs = sqliteTable(
+  "logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    kind: text("kind").$type<LogKind>().notNull(),
+    eventId: text("event_id")
+      .notNull()
+      .$defaultFn(() => Date.now().toString()),
+    eventOrigin: text("event_origin").notNull().default("MIX"),
+    title: text("title").notNull(),
+    level: text("level").$type<LogLevel>().notNull().default("NORMAL"),
+    isFavorite: integer("is_favorite", { mode: "boolean" }).default(false),
+    description: text("description").notNull(),
+    note: text("note"),
+    shouldNotify: integer("should_notify", { mode: "boolean" }).default(false),
+    notifiedAt: integer("notified_at", { mode: "timestamp" }),
+    loggedAt: integer("logged_at", { mode: "timestamp" }).$defaultFn(
+      () => new Date(),
+    ),
+    meta: text("meta", { mode: "json" })
+      .$type<Record<string, any>>()
+      .default({}),
+  },
+  (t) => [
+    index("idx_logs_kind").on(t.kind),
+    index("idx_logs_logged_at").on(t.loggedAt),
+    index("idx_logs_should_notify").on(t.shouldNotify),
+  ],
+);
+
 export const marks = sqliteTable("mark", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
@@ -148,7 +270,7 @@ export const markFavorites = sqliteTable(
       .references(() => marks.id),
     favoriteId: integer("favorite_id")
       .notNull()
-      .references(() => favorites.id),
+      .references(() => favorites.id, { onDelete: "cascade" }),
   },
   (t) => [
     primaryKey({ columns: [t.markId, t.favoriteId] }),
