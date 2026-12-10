@@ -2,7 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 import type { MangaStatus } from "@/types/status";
 
 const SOURCE = "MangaPill";
@@ -74,8 +74,8 @@ export class MangaPillDl implements MangaDl {
     }
   }
 
-  private parseCards($: cheerio.CheerioAPI, selector: string): NewFavorite[] {
-    const mangas: NewFavorite[] = [];
+  private parseCards($: cheerio.CheerioAPI, selector: string): NewManga[] {
+    const mangas: NewManga[] = [];
 
     $(selector).each((_, el) => {
       const card = $(el);
@@ -97,11 +97,7 @@ export class MangaPillDl implements MangaDl {
     return mangas;
   }
 
-  private toFavorite(
-    sourceId: string,
-    name: string,
-    cover: string,
-  ): NewFavorite {
+  private toFavorite(sourceId: string, name: string, cover: string): NewManga {
     return {
       id: 0,
       sourceId,
@@ -116,7 +112,7 @@ export class MangaPillDl implements MangaDl {
     };
   }
 
-  async getMangaById(mangaId: string): Promise<NewFavorite> {
+  async getMangaById(mangaId: string): Promise<NewManga> {
     const $ = await this.getHtml(
       `${this.baseUrl}/manga/${mangaId}`,
       `Failed to get manga info ${mangaId}`,

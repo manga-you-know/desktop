@@ -52,7 +52,7 @@ export class MangaReaderToDl implements MangaDl {
       `${this.baseUrl}/search?keyword=${encodeURIComponent(query)}`,
       {
         headers: this.headers,
-      }
+      },
     );
     if (response.status !== 200) {
       return [];
@@ -85,13 +85,13 @@ export class MangaReaderToDl implements MangaDl {
     });
     if (response.status !== 200) {
       throw new Error(
-        `Error fetching Mangareader.to with id: ${mangaId} & status: ${response.status}`
+        `Error fetching Mangareader.to with id: ${mangaId} & status: ${response.status}`,
       );
     }
     return await response.text();
   }
 
-  async getFavoriteLanguages(mangaId: string): Promise<Language[]> {
+  async getMangaLanguages(mangaId: string): Promise<Language[]> {
     const text = await this.getPageChaptersText(mangaId);
     const languages: Language[] = [];
     const $ = cheerio.load(text);
@@ -111,7 +111,7 @@ export class MangaReaderToDl implements MangaDl {
 
   async getChapters(
     mangaId: string,
-    language: string = "en"
+    language: string = "en",
   ): Promise<Chapter[]> {
     const text = await this.getPageChaptersText(mangaId);
     const chapters: { [key: string]: Chapter[] } = {};
@@ -140,7 +140,7 @@ export class MangaReaderToDl implements MangaDl {
     });
     if (response.status !== 200) {
       throw new Error(
-        `Failed to get chapter images ${chapterId} ${response.status}`
+        `Failed to get chapter images ${chapterId} ${response.status}`,
       );
     }
     const text = await response.text();
@@ -150,7 +150,7 @@ export class MangaReaderToDl implements MangaDl {
       `${this.baseUrl}/ajax/image/list/chap/${chapterJsonId}?mode=vertical&quality=high&hozPageSize=1`,
       {
         headers: this.headers,
-      }
+      },
     );
     const text2 = await responseJson.text();
     const $2 = cheerio.load(text2);
@@ -158,7 +158,7 @@ export class MangaReaderToDl implements MangaDl {
     const chapterImgs: string[] = [];
     divs.each((_, div) => {
       chapterImgs.push(
-        $(div).attr("data-url")?.replace(/\\\"/g, "").replace(/\"/g, "") || ""
+        $(div).attr("data-url")?.replace(/\\\"/g, "").replace(/\"/g, "") || "",
       );
     });
     return chapterImgs;

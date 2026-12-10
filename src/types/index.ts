@@ -4,7 +4,7 @@ export type { Readed } from "./readed";
 export type { Source } from "./source";
 export type { Chapter } from "./chapter";
 export type { Episode } from "./episode";
-export type { Favorite } from "./favorite";
+export type { Manga as Favorite } from "./favorite";
 export type { Language } from "./language";
 export type { ReadCache } from "./readCache";
 export type { Suggestion } from "./suggestion";

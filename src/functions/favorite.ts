@@ -1,7 +1,13 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { load, Store } from "@tauri-apps/plugin-store";
 import { get } from "svelte/store";
-import { type ReadCache, type Chapter, type Favorite, type FavoriteLoaded, type Readed } from "@/types";
+import {
+  type ReadCache,
+  type Chapter,
+  type Favorite,
+  type FavoriteLoaded,
+  type Readed,
+} from "@/types";
 import { FavoriteDB, ReadedDB } from "@/repositories";
 import {
   chaptersCache,
@@ -21,7 +27,14 @@ import {
   showCountIcon,
   ultraFavorites,
 } from "@/store";
-import { isReaded, notify, refreshFavorites, removeCountIcon, setCountIcon, setCountTray } from "@/functions";
+import {
+  isReaded,
+  notify,
+  refreshFavorites,
+  removeCountIcon,
+  setCountIcon,
+  setCountTray,
+} from "@/functions";
 import { toast } from "svelte-sonner";
 import { strNotEmpty } from "@/utils";
 import type { DownloadManager } from "@/managers";
@@ -38,93 +51,104 @@ downloadManager.subscribe((value) => {
 });
 
 async function loadFavoriteStore() {
-  if (!favoriteStore)
-    favoriteStore = await load("favorite_store.json");
+  if (!favoriteStore) favoriteStore = await load("favorite_store.json");
 }
 
 async function loadCacheStore() {
-  if (!cacheStore)
-    cacheStore = await load("cache_store.json")
+  if (!cacheStore) cacheStore = await load("cache_store.json");
 }
 
 async function preloadCache(cache: ReadCache) {
   const oldCache = getCache(cache.favorite.id.toString());
-  if (oldCache === undefined) return
-  const images = await dl.getChapterImages(cache.chapter)
-  const imagesB64 = await dl.getBase64Images(images, dl.getBaseUrl(cache.favorite.source))
+  if (oldCache === undefined) return;
+  const images = await dl.getChapterImages(cache.chapter);
+  const imagesB64 = await dl.getBase64Images(
+    images,
+    dl.getBaseUrl(cache.favorite.source),
+  );
   if (oldCache.chapters?.length === 0) {
-    oldCache.chapters = await dl.getChapters(cache.favorite)
+    oldCache.chapters = await dl.getChapters(cache.favorite);
   }
-  oldCache.images = imagesB64
-  const oldList = get(chaptersCache)
-  let final: (ReadCache & { chapters: Chapter[]; images: string[] })[] = []
+  oldCache.images = imagesB64;
+  const oldList = get(chaptersCache);
+  let final: (ReadCache & { chapters: Chapter[]; images: string[] })[] = [];
   for (let data of oldList) {
     if (data.favorite.id === cache.favorite.id) {
-      final.push(oldCache)
+      final.push(oldCache);
     } else {
-      final.push(data)
+      final.push(data);
     }
   }
-  chaptersCache.set(final)
+  chaptersCache.set(final);
 }
 
 export async function refreshCache() {
   await loadCacheStore();
-  const newCache = Array.from<ReadCache>(
-    await cacheStore.values())
-  let final: (ReadCache & { chapters: Chapter[]; images: string[] })[] = []
+  const newCache = Array.from<ReadCache>(await cacheStore.values());
+  let final: (ReadCache & { chapters: Chapter[]; images: string[] })[] = [];
   for (let cache of newCache) {
-    const loaded = getCache(cache.favorite.id.toString())
-    if (loaded?.chapter?.chapter_id === cache.chapter.chapter_id && loaded?.images?.length > 0 && loaded?.chapters?.length > 0) {
+    const loaded = getCache(cache.favorite.id.toString());
+    if (
+      loaded?.chapter?.chapter_id === cache.chapter.chapter_id &&
+      loaded?.images?.length > 0 &&
+      loaded?.chapters?.length > 0
+    ) {
       final.push({
         ...cache,
         images: loaded.images,
-        chapters: loaded.chapters
-      })
+        chapters: loaded.chapters,
+      });
     } else {
       final.push({
         ...cache,
         images: [],
-        chapters: []
-      })
-      preloadCache(cache)
+        chapters: [],
+      });
+      preloadCache(cache);
     }
   }
-  chaptersCache.set(final)
+  chaptersCache.set(final);
 }
 
-export function getCache(favoriteId: string): (ReadCache & { chapters: Chapter[]; images: string[] }) | undefined {
-  return get(chaptersCache).find(cache => cache.favorite.id.toString() === favoriteId)
+export function getCache(
+  favoriteId: string,
+): (ReadCache & { chapters: Chapter[]; images: string[] }) | undefined {
+  return get(chaptersCache).find(
+    (cache) => cache.favorite.id.toString() === favoriteId,
+  );
 }
 
-export async function addToCache(cache: ReadCache, chapters: Chapter[], images: string[] = []) {
+export async function addToCache(
+  cache: ReadCache,
+  chapters: Chapter[],
+  images: string[] = [],
+) {
   await loadCacheStore();
   await cacheStore.set(cache.favorite.id.toString(), cache);
-  const oldList = get(chaptersCache)
-  let final: (ReadCache & { chapters: Chapter[]; images: string[] })[] = []
+  const oldList = get(chaptersCache);
+  let final: (ReadCache & { chapters: Chapter[]; images: string[] })[] = [];
   for (let data of oldList) {
     if (data.favorite.id === cache.favorite.id) {
-      final.push({ ...cache, chapters, images })
+      final.push({ ...cache, chapters, images });
     } else {
-      final.push(data)
+      final.push(data);
     }
   }
-  chaptersCache.set(final)
+  chaptersCache.set(final);
   await refreshCache();
 }
 
 export async function removeCache(favoriteId: string) {
   await loadCacheStore();
-  await cacheStore.delete(favoriteId)
+  await cacheStore.delete(favoriteId);
   await refreshCache();
 }
 
 export async function clearCache() {
   await loadCacheStore();
   await cacheStore.clear();
-  chaptersCache.set([])
+  chaptersCache.set([]);
 }
-
 
 function addFavorite(favorite: Favorite) {
   favoritesLoaded.update((currentFavorites) => {
@@ -156,7 +180,7 @@ export function removeFavorite(favoriteId: string) {
 function updateFavoriteProperty(
   favoriteId: string,
   property: keyof FavoriteLoaded,
-  value: any
+  value: any,
 ) {
   favoritesLoaded.update((currentFavorites) => {
     return {
@@ -182,14 +206,16 @@ export async function preloadChapter(chapter: Chapter): Promise<string[]> {
 
 export async function preloadNextChapter(
   currentlyChapterIndex: number,
-  chapters: Chapter[]
+  chapters: Chapter[],
 ): Promise<string[]> {
   if (currentlyChapterIndex === 0) return [];
   return await preloadChapter(chapters[currentlyChapterIndex - 1]);
 }
 
 export async function updateBadge() {
-  const toRead = Object.values(get(favoritesLoaded)).filter(fv => fv.nextChapter !== null).length;
+  const toRead = Object.values(get(favoritesLoaded)).filter(
+    (fv) => fv.nextChapter !== null,
+  ).length;
   if (toRead > 0 && get(showCountIcon)) {
     await setCountIcon(toRead);
   } else {
@@ -199,7 +225,7 @@ export async function updateBadge() {
 }
 
 export async function loadFavoritesChapters(
-  rerenderFavoritesOption = false
+  rerenderFavoritesOption = false,
 ): Promise<void> {
   isRefreshing.set(true);
   const favorites = await FavoriteDB.getUltraFavorites();
@@ -209,7 +235,7 @@ export async function loadFavoritesChapters(
   //await rerenderFavorites();
   //}
   isRefreshing.set(false);
-  await updateBadge()
+  await updateBadge();
 }
 
 export async function loadFavoriteChapters(favorite: Favorite): Promise<void> {
@@ -240,7 +266,7 @@ export async function loadFavoriteChapters(favorite: Favorite): Promise<void> {
           chapters = await dl.getChapters(favorite, get(preferableLanguage).id);
         }
         if (chapters.length === 0) {
-          const languages = await dl.getFavoriteLanguages(favorite);
+          const languages = await dl.getMangaLanguages(favorite);
           chapters = await dl.getChapters(favorite, languages[0].id);
         }
       } else {
@@ -250,12 +276,12 @@ export async function loadFavoriteChapters(favorite: Favorite): Promise<void> {
   } catch (e) {
     updateFavoriteProperty(strNotEmpty(favorite.id), "isLoading", false);
     updateFavoriteProperty(strNotEmpty(favorite.id), "isLoaded", true);
-    return
+    return;
   }
   if (chapters.length === 0) {
     updateFavoriteProperty(strNotEmpty(favorite.id), "isLoading", false);
     updateFavoriteProperty(strNotEmpty(favorite.id), "isLoaded", true);
-    return
+    return;
   }
   chaptersToRead = [];
   if (favorite.type === "anime") {
@@ -324,23 +350,23 @@ export async function loadFavoriteChapters(favorite: Favorite): Promise<void> {
               ? `New ${chaptersType} available!`
               : `+${newToRead} ${chaptersType}s!`,
             `read-${favorite.id}`,
-            true
+            true,
           );
           if (get(customNotificator)) {
             listen(`read-${favorite.id}`, async () => {
-              openSearch.set(false)
-              openSettings.set(false)
-              openTag.set(false)
-              openInfo.set(false)
-              openAdd.set(false)
-              openDownloads.set(false)
-              globalChapters.set(chapters)
+              openSearch.set(false);
+              openSettings.set(false);
+              openTag.set(false);
+              openInfo.set(false);
+              openAdd.set(false);
+              openDownloads.set(false);
+              globalChapters.set(chapters);
               goto(
                 `/reader/${favorite.id}/${chapters.indexOf(
-                  nextChapter ?? chapters[0]
+                  nextChapter ?? chapters[0],
                 )}`,
               );
-            })
+            });
           }
         }
       }
@@ -352,7 +378,7 @@ export async function loadFavoriteChapters(favorite: Favorite): Promise<void> {
       favorite,
       chapters.length,
       readeds.length,
-      chaptersToRead.length
+      chaptersToRead.length,
     );
   }
 
@@ -375,7 +401,6 @@ export async function loadFavoriteChapters(favorite: Favorite): Promise<void> {
   updateBadge();
 }
 
-
 export async function getValueToRead(favorite: Favorite): Promise<
   | {
     chapters: number;
@@ -396,7 +421,7 @@ export async function setValueToRead(
   favorite: Favorite,
   chapters: number,
   chaptersReaded: number,
-  chaptersToRead: number
+  chaptersToRead: number,
 ): Promise<void> {
   await loadFavoriteStore();
   await favoriteStore.set(`${favorite.id}`, {

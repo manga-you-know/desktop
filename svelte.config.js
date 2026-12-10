@@ -15,6 +15,7 @@ const config = {
     prerender: {
       entries: [
         "/",
+        "/home",
         "/favorites",
         "/library",
         "/panels",

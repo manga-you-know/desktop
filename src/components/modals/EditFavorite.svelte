@@ -21,9 +21,9 @@
   }
 
   let { favorite, open = $bindable(false) }: Props = $props();
-  let name = $state(favorite.name);
-  let link = $state(favorite.link);
-  let cover = $state(favorite.cover);
+  let name = $derived(favorite.title);
+  let link = $derived(favorite.link);
+  let cover = $state(favorite.currentCover);
   let malId = $state(favorite.mal_id);
   let author = $state(favorite.author);
   let anilistId = $state(favorite.anilist_id);
@@ -126,9 +126,9 @@
   <Dialog.Content>
     <Dialog.Header>
       <Dialog.Title>Edit Favorite</Dialog.Title>
-      <Dialog.Description
-        >Change your favorites attributes and save it.</Dialog.Description
-      >
+      <Dialog.Description>
+        Change your favorites attributes and save it.
+      </Dialog.Description>
       <div class="flex gap-4">
         <Input
           id="name-{favorite.id}"
@@ -163,10 +163,10 @@
         </div>
       </div>
     </Dialog.Header>
-    <div class="w-full flex justify-between gap-2">
+    <div class="flex w-full justify-between gap-2">
       <Textarea
         id="description-{favorite.id}"
-        class="resize-none h-24 scrollbar"
+        class="scrollbar h-24 resize-none"
         placeholder="Description"
         floatingLabel
         variant="secondary"
@@ -224,7 +224,7 @@
         bind:value={author}
       />
       <Button
-        class="w-28 h-10 ml-[0.6rem] flex justify-between relative"
+        class="relative ml-[0.6rem] flex h-10 w-28 justify-between"
         variant="outline"
         onclick={async () => {
           isUltraFavorite = !isUltraFavorite;
@@ -236,14 +236,14 @@
         <Icon
           class={cn(
             "absolute right-3 !size-5 transition-all duration-500",
-            isUltraFavorite && "opacity-0 scale-0 rotate-180",
+            isUltraFavorite && "rotate-180 scale-0 opacity-0",
           )}
           icon="heroicons:star"
         />
         <Icon
           class={cn(
             "absolute right-3 !size-5 transition-all duration-500",
-            !isUltraFavorite && "opacity-0 scale-0 -rotate-180",
+            !isUltraFavorite && "-rotate-180 scale-0 opacity-0",
           )}
           icon="heroicons:star-solid"
         />

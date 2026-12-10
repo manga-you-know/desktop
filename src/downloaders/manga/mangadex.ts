@@ -3,7 +3,7 @@ import type { MangaDl } from "@/interfaces";
 import type { Language } from "@/types";
 import { LANGUAGE_LABELS } from "@/constants";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 import type { MangaStatus } from "@/types/status";
 
 type LocalizedString = Record<string, string>;
@@ -223,7 +223,7 @@ export class MangaDexDl implements MangaDl {
     return (await response.json()) as T;
   }
 
-  private toFavorite(manga: MangaDto, preferred?: string): NewFavorite {
+  private toFavorite(manga: MangaDto, preferred?: string): NewManga {
     const attr = manga.attributes;
     const name = decodeEntities(pickTitle(attr));
 
@@ -309,7 +309,7 @@ export class MangaDexDl implements MangaDl {
     };
   }
 
-  async getMangaById(id: string, language?: string): Promise<NewFavorite> {
+  async getMangaById(id: string, language?: string): Promise<NewManga> {
     const params = new URLSearchParams();
     for (const include of ["cover_art", "author", "artist"]) {
       params.append("includes[]", include);
@@ -352,7 +352,7 @@ export class MangaDexDl implements MangaDl {
     };
   }
 
-  async getFavoriteLanguages(favoriteId: string): Promise<Language[]> {
+  async getMangaLanguages(favoriteId: string): Promise<Language[]> {
     const { data } = await this.api<MangaResponse>(`manga/${favoriteId}`);
 
     return (data.attributes.availableTranslatedLanguages ?? [])

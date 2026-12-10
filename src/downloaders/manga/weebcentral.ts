@@ -2,7 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 import type { MangaStatus } from "@/types/status";
 
 type Selection = ReturnType<cheerio.CheerioAPI>;
@@ -74,7 +74,7 @@ export class WeebCentralDl implements MangaDl {
     return this.abs(el.find("img").first().attr("src"));
   }
 
-  async getMangaById(mangaId: string): Promise<NewFavorite> {
+  async getMangaById(mangaId: string): Promise<NewManga> {
     const $ = await this.getHtml(
       `${this.baseUrl}/series/${mangaId}`,
       `Failed to get manga info ${mangaId}`,
@@ -178,7 +178,7 @@ export class WeebCentralDl implements MangaDl {
       "Failed to search",
     );
 
-    const mangas: NewFavorite[] = [];
+    const mangas: NewManga[] = [];
     $("article").each((_, el) => {
       const article = $(el);
       const link = article.find("section > a").first();

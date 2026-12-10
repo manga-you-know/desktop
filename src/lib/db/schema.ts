@@ -7,11 +7,11 @@ import {
   primaryKey,
   index,
 } from "drizzle-orm/sqlite-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import type { MangaStatus, ReadingStatus } from "@/types/status";
 
-export const favorites = sqliteTable(
-  "favorite",
+export const mangas = sqliteTable(
+  "manga",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     title: text("title").notNull(),
@@ -40,16 +40,21 @@ export const favorites = sqliteTable(
     rating: real("grade"),
     author: text("author"),
     artist: text("artist"),
-    isUltraFavorite: integer("is_ultra_favorite", {
+    inLibrary: integer("in_library", { mode: "boolean" }).default(false),
+    isFavorite: integer("is_favorite", {
+      mode: "boolean",
+    }).default(false),
+    isInitialized: integer("is_initialized", {
       mode: "boolean",
     }).default(false),
     description: text("description").default(""),
+    readingTimeSeconds: integer("reading_time_seconds").notNull().default(0),
     lastFetched: integer("lastFetched", { mode: "timestamp" }).$defaultFn(
       () => new Date(),
     ),
     lastFetchedChapters: integer("lastFetchedChapters", {
       mode: "timestamp",
-    }).$defaultFn(() => new Date()),
+    }).default(sql`(unixepoch())`),
     updatedAt: integer("update_at", { mode: "timestamp" }).$defaultFn(
       () => new Date(),
     ),
@@ -70,7 +75,7 @@ export const chapters = sqliteTable(
   "chapter",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    favoriteId: integer("favorite_id").references(() => favorites.id, {
+    mangaId: integer("manga_id").references(() => mangas.id, {
       onDelete: "set null",
     }),
     source: text("source").notNull(),
@@ -90,10 +95,10 @@ export const chapters = sqliteTable(
     readAt: integer("read_at", { mode: "timestamp" }),
     fetchedAt: integer("fetched_at", { mode: "timestamp" })
       .notNull()
-      .$defaultFn(() => new Date()),
+      .default(sql`(unixepoch())`),
     uploadDate: integer("uploadDate", { mode: "timestamp" })
       .notNull()
-      .$defaultFn(() => new Date(0)),
+      .default(sql`(unixepoch())`),
     meta: text("meta", { mode: "json" })
       .$type<Record<string, any>>()
       .default({}),
@@ -118,7 +123,7 @@ export const categories = sqliteTable("categories", {
   isPinned: integer("is_pinned", { mode: "boolean" }).default(false),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
-    .$defaultFn(() => new Date()),
+    .default(sql`(unixepoch())`),
   meta: text("meta", { mode: "json" }).$type<Record<string, any>>().default({}),
 });
 
@@ -130,12 +135,12 @@ export const categoriesMangas = sqliteTable(
       .references(() => categories.id, { onDelete: "cascade" }),
     mangaId: integer("manga_id")
       .notNull()
-      .references(() => favorites.id, {
+      .references(() => mangas.id, {
         onDelete: "cascade",
       }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
-      .$defaultFn(() => new Date()),
+      .default(sql`(unixepoch())`),
     sortIndex: integer("sort_index"),
   },
   (t) => [
@@ -159,7 +164,7 @@ export const groups = sqliteTable("groups", {
     .default([]),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
-    .$defaultFn(() => new Date()),
+    .default(sql`(unixepoch())`),
   meta: text("meta", { mode: "json" }).$type<Record<string, any>>().default({}),
 });
 
@@ -167,7 +172,7 @@ export const savedPanels = sqliteTable(
   "saved_panels",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    mangaId: integer("manga_id").references(() => favorites.id, {
+    mangaId: integer("manga_id").references(() => mangas.id, {
       onDelete: "set null",
     }),
     chapterId: integer("chapter_id").references(() => chapters.id, {
@@ -181,12 +186,12 @@ export const savedPanels = sqliteTable(
     mangaTitle: text("manga_title"),
     chapterTitle: text("chapter_title"),
     chapterNumber: text("chapter_number"),
-    isCropped: integer("is_cropped", { mode: "boolean" }).default(false),
+    // isCropped: integer("is_cropped", { mode: "boolean" }).default(false),
     isFavorite: integer("is_favorite", { mode: "boolean" }).default(false),
     isHidden: integer("is_hidden", { mode: "boolean" }).default(false),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
-      .$defaultFn(() => new Date()),
+      .default(sql`(unixepoch())`),
     meta: text("meta", { mode: "json" })
       .$type<Record<string, any>>()
       .default({}),
@@ -209,7 +214,7 @@ export const logs = sqliteTable(
     eventId: text("event_id")
       .notNull()
       .$defaultFn(() => Date.now().toString()),
-    eventOrigin: text("event_origin").notNull().default("MIX"),
+    eventOrigin: text("event_origin").notNull().default("COMMON"),
     title: text("title").notNull(),
     level: text("level").$type<LogLevel>().notNull().default("NORMAL"),
     isFavorite: integer("is_favorite", { mode: "boolean" }).default(false),
@@ -247,7 +252,7 @@ export const readed = sqliteTable(
     chapterId: text("chapter_id").notNull(),
     source: text("source").notNull(),
     language: text("language").default("default"),
-    favoriteId: integer("favorite_id").references(() => favorites.id, {
+    favoriteId: integer("favorite_id").references(() => mangas.id, {
       onDelete: "no action",
     }),
   },
@@ -270,7 +275,7 @@ export const markFavorites = sqliteTable(
       .references(() => marks.id),
     favoriteId: integer("favorite_id")
       .notNull()
-      .references(() => favorites.id, { onDelete: "cascade" }),
+      .references(() => mangas.id, { onDelete: "cascade" }),
   },
   (t) => [
     primaryKey({ columns: [t.markId, t.favoriteId] }),
@@ -284,7 +289,7 @@ export const markFavorites = sqliteTable(
   marks: many(marks),
 })); */
 
-export const favoritesRelations = relations(favorites, ({ one, many }) => ({
+export const favoritesRelations = relations(mangas, ({ one, many }) => ({
   /* user: one(users, {
     fields: [favorites.userId],
     references: [users.id],
@@ -302,9 +307,9 @@ export const marksRelations = relations(marks, ({ one, many }) => ({
 }));
 
 export const readedRelations = relations(readed, ({ one }) => ({
-  favorite: one(favorites, {
+  favorite: one(mangas, {
     fields: [readed.favoriteId],
-    references: [favorites.id],
+    references: [mangas.id],
   }),
 }));
 
@@ -313,8 +318,8 @@ export const markFavoritesRelations = relations(markFavorites, ({ one }) => ({
     fields: [markFavorites.markId],
     references: [marks.id],
   }),
-  favorite: one(favorites, {
+  favorite: one(mangas, {
     fields: [markFavorites.favoriteId],
-    references: [favorites.id],
+    references: [mangas.id],
   }),
 }));

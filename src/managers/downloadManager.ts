@@ -35,7 +35,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { downloadPath } from "@/store";
 import { get } from "svelte/store";
 import { join } from "@tauri-apps/api/path";
-import type { NewFavorite } from "@/types/favorite";
+import type { Manga, NewManga } from "@/types/favorite";
 
 export class DownloadManager {
   private mangaSources: { [key: string]: MangaDl } = {};
@@ -78,13 +78,13 @@ export class DownloadManager {
     this.getBase64Image = this.getBase64Image.bind(this);
     this.getBase64Images = this.getBase64Images.bind(this);
     this.getChapterImages = this.getChapterImages.bind(this);
-    this.getFavoriteLanguages = this.getFavoriteLanguages.bind(this);
+    this.getMangaLanguages = this.getMangaLanguages.bind(this);
 
     this.search = memoize(
       this.search,
       (query, source, page, nsfw) => `${query}:${source}:${page}:${nsfw}`,
     );
-    this.getFavoriteLanguages = memoize(this.getFavoriteLanguages);
+    this.getMangaLanguages = memoize(this.getMangaLanguages);
     this.getChapters = memoizeExpiring(this._getChapters, 600);
     this.getBase64Image = memoize(this.getBase64Image);
     this.getChapterImages = memoize(this.getChapterImages);
@@ -121,7 +121,7 @@ export class DownloadManager {
     return sourceDl.isMultiLanguage;
   }
 
-  async getMangaById(id: string, source: string): Promise<Favorite> {
+  async getMangaById(id: string, source: string): Promise<Manga> {
     const sourceDl = this.getMangaSource(source);
     return await retry(() => sourceDl.getMangaById(id));
   }
@@ -139,11 +139,11 @@ export class DownloadManager {
     // prefetchOthers = false,
   ): Promise<
     | {
-      mangas: NewFavorite[];
+      mangas: NewManga[];
       hasNextPage: boolean;
     }
     | {
-      mangas: NewFavorite[];
+      mangas: NewManga[];
       error: boolean;
       message: string;
     }
@@ -171,23 +171,23 @@ export class DownloadManager {
     }
   }
 
-  async getFavoriteLanguages(favorite: Favorite): Promise<Language[]> {
-    const sourceDl = this.getImageBasedSource(favorite.source);
+  async getMangaLanguages(manga: Manga): Promise<Language[]> {
+    const sourceDl = this.getImageBasedSource(manga.source);
     return await retry(
-      () => sourceDl.getFavoriteLanguages!(favorite.source_id),
+      () => sourceDl.getMangaLanguages!(manga.sourceId),
       "Source not multilanguage",
     );
   }
 
   private async _getChapters(
-    favorite: Favorite,
+    manga: Manga,
     language?: string,
   ): Promise<Chapter[]> {
     try {
-      const sourceDl = this.getImageBasedSource(favorite.source);
+      const sourceDl = this.getImageBasedSource(manga.source);
       return language !== undefined
-        ? await retry(() => sourceDl.getChapters(favorite.source_id, language))
-        : await retry(() => sourceDl.getChapters(favorite.source_id));
+        ? await retry(() => sourceDl.getChapters(manga.sourceId, language))
+        : await retry(() => sourceDl.getChapters(manga.sourceId));
     } catch (e) {
       console.log(e);
       return [];
@@ -201,7 +201,7 @@ export class DownloadManager {
   async getChapterImages(chapter: Chapter): Promise<string[]> {
     try {
       const sourceDl = this.getImageBasedSource(chapter.source);
-      return await retry(() => sourceDl.getChapterImages(chapter.chapter_id));
+      return await retry(() => sourceDl.getChapterImages(chapter.sourceId));
     } catch (e) {
       console.log(e);
       return [];

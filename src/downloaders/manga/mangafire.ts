@@ -36,7 +36,7 @@ export class MangaFireDl implements MangaDl {
 
   async search(query: string): Promise<Favorite[]> {
     const response = await fetch(
-      `${this.baseUrl}/ajax/manga/search?keyword=${query}`
+      `${this.baseUrl}/ajax/manga/search?keyword=${query}`,
     );
     if (response.status !== 200) {
       throw new Error(`Failed to search ${response.status}`);
@@ -71,14 +71,14 @@ export class MangaFireDl implements MangaDl {
     return mangas;
   }
 
-  async getFavoriteLanguages(favoriteId: string): Promise<Language[]> {
+  async getMangaLanguages(favoriteId: string): Promise<Language[]> {
     const response = await fetch(
       `${this.baseUrl}/manga/${encodeURI(favoriteId)}`,
-      {}
+      {},
     );
     if (response.status !== 200) {
       throw new Error(
-        `Failed to get favorite languages ${favoriteId} ${response.status}`
+        `Failed to get favorite languages ${favoriteId} ${response.status}`,
       );
     }
     const text = await response.text();
@@ -100,10 +100,10 @@ export class MangaFireDl implements MangaDl {
 
   async getChapters(
     mangaId: string,
-    language: string = "en"
+    language: string = "en",
   ): Promise<Chapter[]> {
     const response = await fetch(
-      `${this.baseUrl}/ajax/read/${mangaId.split(".")[1]}/chapter/${language.toLowerCase()}`
+      `${this.baseUrl}/ajax/read/${mangaId.split(".")[1]}/chapter/${language.toLowerCase()}`,
     );
     if (response.status !== 200) {
       throw new Error(`Failed to get chapters ${mangaId} ${response.status}`);
@@ -126,17 +126,17 @@ export class MangaFireDl implements MangaDl {
 
   async getChapterImages(chapterId: string): Promise<string[]> {
     const response = await fetch(
-      `${this.baseUrl}/ajax/read/chapter/${chapterId}`
+      `${this.baseUrl}/ajax/read/chapter/${chapterId}`,
     );
     if (response.status !== 200) {
       throw new Error(
-        `Failed to get chapter images ${chapterId} ${response.status}`
+        `Failed to get chapter images ${chapterId} ${response.status}`,
       );
     }
     const responseJson: { result: { images: string[][] } } =
       await response.json();
     return responseJson.result.images.map((image) =>
-      image[0].replaceAll("\\", "").replace("mfcdn1", "mfcdn2")
+      image[0].replaceAll("\\", "").replace("mfcdn1", "mfcdn2"),
     );
   }
 }

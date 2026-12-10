@@ -2,7 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import type { MangaDl } from "@/interfaces";
 import { getSlug } from "@/utils";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 import type { MangaStatus } from "@/types/status";
 
 interface SearchDocument {
@@ -216,7 +216,7 @@ export class AtsumaruDl implements MangaDl {
       .join("\n\n");
   }
 
-  private toFavorite(page: MangaPageDto): NewFavorite {
+  private toFavorite(page: MangaPageDto): NewManga {
     const cover = this.cdn(page.poster?.largeImage);
     const authors = page.authors ?? [];
 
@@ -254,7 +254,7 @@ export class AtsumaruDl implements MangaDl {
     };
   }
 
-  async getMangaById(id: string): Promise<NewFavorite> {
+  async getMangaById(id: string): Promise<NewManga> {
     const { mangaPage } = await this.getJson<MangaPageResponse>(
       "/api/manga/page",
       { id },
@@ -269,7 +269,7 @@ export class AtsumaruDl implements MangaDl {
     };
   }
 
-  async getMangaByUrl(url: string): Promise<NewFavorite | null> {
+  async getMangaByUrl(url: string): Promise<NewManga | null> {
     let parsed: URL;
     try {
       parsed = new URL(url);
@@ -317,7 +317,7 @@ export class AtsumaruDl implements MangaDl {
       "Failed to search",
     );
 
-    const mangas = data.hits.map(({ document: doc }): NewFavorite => {
+    const mangas = data.hits.map(({ document: doc }): NewManga => {
       const cover = this.cdn(
         doc.posterMedium?.replace("-medium.", "-large.") ?? doc.poster,
       );

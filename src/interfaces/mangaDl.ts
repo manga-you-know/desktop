@@ -1,6 +1,6 @@
 import type { Language } from "@/types";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 
 export interface MangaDl {
   baseUrl: string;
@@ -10,12 +10,12 @@ export interface MangaDl {
     page: number,
     nsfw: boolean,
   ): Promise<{
-    mangas: NewFavorite[];
+    mangas: NewManga[];
     hasNextPage: boolean;
   }>;
-  getMangaById(id: string): Promise<NewFavorite>;
-  getFavoriteLanguages?(favoriteID: string): Promise<Language[]>;
-  getChapters(favoriteID: string, language?: string): Promise<NewChapter[]>;
+  getMangaById(id: string): Promise<NewManga>;
+  getMangaLanguages?(mangaID: string): Promise<Language[]>;
+  getChapters(mangaID: string, language?: string): Promise<NewChapter[]>;
   getChapterImages(chapterID: string): Promise<string[]>;
   getImageHeaders?(chapterId?: string): Record<string, string>;
 }

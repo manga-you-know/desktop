@@ -2,7 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 
 const SOURCE = "TCB";
 const SCANLATOR = "TCB Scans";
@@ -40,7 +40,7 @@ export class TCBScansDl implements MangaDl {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
   };
 
-  private mangaCache: { at: number; promise: Promise<NewFavorite[]> } | null =
+  private mangaCache: { at: number; promise: Promise<NewManga[]> } | null =
     null;
 
   private async getHtml(url: string, errorMessage: string) {
@@ -69,11 +69,7 @@ export class TCBScansDl implements MangaDl {
     }
   }
 
-  private toFavorite(
-    sourceId: string,
-    name: string,
-    cover: string,
-  ): NewFavorite {
+  private toFavorite(sourceId: string, name: string, cover: string): NewManga {
     return {
       id: 0,
       name,
@@ -88,7 +84,7 @@ export class TCBScansDl implements MangaDl {
     };
   }
 
-  async getMangaById(mangaId: string): Promise<NewFavorite> {
+  async getMangaById(mangaId: string): Promise<NewManga> {
     const $ = await this.getHtml(
       `${this.baseUrl}mangas/${mangaId}`,
       `Failed to get manga info ${mangaId}`,
@@ -108,13 +104,13 @@ export class TCBScansDl implements MangaDl {
     };
   }
 
-  private async fetchMangas(): Promise<NewFavorite[]> {
+  private async fetchMangas(): Promise<NewManga[]> {
     const $ = await this.getHtml(
       `${this.baseUrl}projects`,
       "Failed to get mangas",
     );
 
-    const mangas: NewFavorite[] = [];
+    const mangas: NewManga[] = [];
     $("div.bg-card").each((_, el) => {
       const card = $(el);
       const link = card.find("a[href].text-white").first();
@@ -133,7 +129,7 @@ export class TCBScansDl implements MangaDl {
     return mangas;
   }
 
-  getMangas(): Promise<NewFavorite[]> {
+  getMangas(): Promise<NewManga[]> {
     const now = Date.now();
     if (this.mangaCache && now - this.mangaCache.at < CACHE_TTL_MS) {
       return this.mangaCache.promise;

@@ -41,6 +41,11 @@
 
   const items = [
     {
+      name: "Home",
+      path: "/home",
+      icon: "lucide:house",
+    },
+    {
       name: "Favorites",
       path: "/favorites",
       icon: "lucide:star",
@@ -58,7 +63,7 @@
     {
       name: "Panels",
       path: "/panels",
-      icon: "lucide:images",
+      icon: "lucide:image",
     },
     // {
     //   name: "Search",
@@ -134,10 +139,11 @@
           <Sidebar.MenuButton
             class={cn(
               "transition-translate absolute duration-300",
-              page.url.pathname === "/favorites" && "translate-y-0",
-              page.url.pathname === "/library" && "translate-y-14",
-              page.url.pathname === "/browse" && "translate-y-28",
-              page.url.pathname === "/panels" && "translate-y-[10.5rem]",
+              page.url.pathname === "/home" && "translate-y-0",
+              page.url.pathname === "/favorites" && "translate-y-14",
+              page.url.pathname === "/library" && "translate-y-28",
+              page.url.pathname === "/browse" && "translate-y-[10.5rem]",
+              page.url.pathname === "/panels" && "translate-y-[14rem]",
             )}
             variant="secondary"
           />
@@ -146,8 +152,8 @@
               <Sidebar.MenuButton
                 class={cn(
                   "bg-transparent transition-all",
-                  page.url.pathname === item.path &&
-                    "hover:ring-2 hover:ring-primary/90 hover:ring-offset-2",
+                  /* page.url.pathname === item.path &&
+                    "hover:ring-2 hover:ring-primary/90 hover:ring-offset-2", */
                 )}
                 variant={page.url.pathname === item.path
                   ? "secondary"
@@ -320,21 +326,19 @@
           >
             <Icon
               class={cn(
-                " -ml-[14px] !size-7 transition-all duration-500 group-data-[collapsible=icon]:-ml-[10px]",
+                "-ml-[10px] !size-5 transition-all duration-500 group-data-[collapsible=icon]:-ml-[5px]",
                 $openSettings && "rotate-180",
               )}
-              icon={$openSettings
-                ? "heroicons:cog-6-tooth-solid"
-                : "heroicons:cog-6-tooth"}
+              icon="lucide:settings"
             />
-            <Label
+            <!--   <Label
               class={cn(
                 "cursor-pointer transition-all",
                 $openSettings && "!text-sidebar",
               )}
             >
               Settings
-            </Label>
+            </Label> -->
           </Sidebar.MenuButton>
         </Sidebar.MenuItem>
         <Sidebar.MenuItem class="group-data-[collapsible=icon]:ssmh:hidden">
@@ -349,23 +353,23 @@
           >
             <Icon
               class={cn(
-                "absolute left-1.5 !size-7 transition-all duration-500 group-data-[collapsible=icon]:left-2.5",
+                "absolute left-2.5 !size-5 transition-all duration-500 group-data-[collapsible=icon]:left-3.5",
                 $theme === "dark"
                   ? "opacity-100"
                   : "rotate-180 scale-0 opacity-0",
               )}
-              icon="material-symbols:sunny-outline-rounded"
+              icon="lucide:sun"
             />
             <Icon
               class={cn(
-                "absolute left-1.5 !size-7 transition-all duration-500 group-data-[collapsible=icon]:left-2.5",
+                "absolute left-2.5 !size-5 transition-all duration-500 group-data-[collapsible=icon]:left-3.5",
                 $theme === "light"
                   ? "opacity-100"
                   : "-rotate-180 scale-0 opacity-0",
               )}
-              icon="material-symbols:dark-mode-outline"
+              icon="lucide:moon"
             />
-            <Label class="ml-8 cursor-pointer">Theme</Label>
+            <!-- <Label class="ml-8 cursor-pointer">Theme</Label> -->
           </Sidebar.MenuButton>
         </Sidebar.MenuItem>
       </Sidebar.Menu>

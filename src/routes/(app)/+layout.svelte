@@ -11,13 +11,14 @@
   import { cn } from "@/lib/utils";
   import { lastPage } from "@/state/stored.svelte";
 
-  type PageId = "favorites" | "library" | "browse" | "panels";
+  type PageId = "home" | "favorites" | "library" | "browse" | "panels";
 
   const pageDirection: Record<PageId, number> = {
-    favorites: 0,
-    library: 1,
-    browse: 2,
-    panels: 3,
+    home: 0,
+    favorites: 1,
+    library: 2,
+    browse: 3,
+    panels: 4,
   };
 
   let runBoth = $state(0);

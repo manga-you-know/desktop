@@ -1,4 +1,4 @@
-import type { favorites } from "@/lib/db";
+import type { mangas } from "@/lib/db";
 // import type { Chapter, Mark } from "@/types";
 
 /* export interface Favorite {
@@ -25,5 +25,5 @@ import type { favorites } from "@/lib/db";
   readeds?: Chapter[];
 } */
 
-export type Favorite = typeof favorites.$inferSelect;
-export type NewFavorite = typeof favorites.$inferInsert;
+export type Manga = typeof mangas.$inferSelect;
+export type NewManga = typeof mangas.$inferInsert;

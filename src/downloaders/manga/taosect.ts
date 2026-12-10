@@ -2,7 +2,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import * as cheerio from "cheerio";
 import type { MangaDl } from "@/interfaces";
 import type { NewChapter } from "@/types/chapter";
-import type { NewFavorite } from "@/types/favorite";
+import type { NewManga } from "@/types/favorite";
 import type { MangaStatus } from "@/types/status";
 
 interface TagDto {
@@ -108,7 +108,7 @@ export class TaosectDl implements MangaDl {
     };
   }
 
-  private toFavorite(p: ProjectDto): NewFavorite {
+  private toFavorite(p: ProjectDto): NewManga {
     const link = p.link ?? "";
     const slug = link.split("/").filter(Boolean).pop() ?? "";
     const cover = p.thumbnail ?? "";
@@ -126,7 +126,7 @@ export class TaosectDl implements MangaDl {
     };
   }
 
-  async getMangaById(id: string): Promise<NewFavorite> {
+  async getMangaById(id: string): Promise<NewManga> {
     const { data } = await this.api<ProjectDto[]>("projetos", {
       slug: id,
       per_page: "1",
