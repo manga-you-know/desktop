@@ -111,12 +111,13 @@ export class TaosectDl implements MangaDl {
   private toFavorite(p: ProjectDto): NewManga {
     const link = p.link ?? "";
     const slug = link.split("/").filter(Boolean).pop() ?? "";
+    const title = decodeEntities(p.title?.rendered ?? slug);
     const cover = p.thumbnail ?? "";
     return {
-      id: 0,
+      title,
+      originalTitle: title,
       sourceId: slug,
-      name: decodeEntities(p.title?.rendered ?? slug),
-      folderName: slug,
+      slug,
       currentCover: cover,
       covers: cover ? [cover] : [],
       link,
@@ -156,7 +157,9 @@ export class TaosectDl implements MangaDl {
       author: info?.roteiro ?? "",
       artist: info?.arte ?? "",
       genre: (info?.generos ?? []).map((g) => decodeEntities(g.nome)),
-      extraName: info?.titulo_pais_origem ? [info.titulo_pais_origem] : [],
+      alternativeTitles: info?.titulo_pais_origem
+        ? [info.titulo_pais_origem]
+        : [],
       status: toStatus(info?.status_scan?.nome),
       lastFetched: new Date(),
     };

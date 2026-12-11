@@ -1,7 +1,7 @@
 import type { Chapter, Favorite, Readed } from "@/types";
 import { OpenedObject, ValueState } from "./classes.svelte";
 import { chapters, db, mangas, readed } from "@/lib/db";
-import type { NewManga } from "@/types/favorite";
+import type { Manga, NewManga } from "@/types/favorite";
 import { eq, inArray } from "drizzle-orm";
 
 /* export const openedMangas = new ValueState<Record<string, Favorite>>({
@@ -9,8 +9,8 @@ import { eq, inArray } from "drizzle-orm";
 }); */
 
 class DBHelper {
-  rawMangas = $state<Favorite[]>([]);
-  libraryMangas = $state<Favorite[]>([]);
+  rawMangas = $state<Manga[]>([]);
+  libraryMangas = $state<Manga[]>([]);
   mangasBySourceNSourceId = $derived(
     Object.fromEntries(this.rawMangas.map((m) => [m.source + m.sourceId, m])),
   );
@@ -58,7 +58,7 @@ class DBHelper {
   }
 
   async refreshMangas() {
-    this.rawMangas = await db.query.favorites.findMany();
+    this.rawMangas = await db.query.mangas.findMany();
   }
 
   async refreshSources() {
@@ -94,12 +94,11 @@ class DBHelper {
   ) { }
 
   async deleteManga(
-    manga: Favorite,
+    manga: Manga,
     options: {
       refresh?: boolean;
     } = { refresh: true },
   ) {
-    console.log(manga);
     await db.delete(mangas).where(eq(mangas.id, manga.id));
     if (options.refresh) {
       this.refresh();
@@ -139,5 +138,9 @@ class TimeH {
 export const timeH = new TimeH();
 
 export const mangaOpen = new OpenedObject<Favorite | NewManga | undefined>({
+  value: undefined,
+});
+
+export const openedManga = new OpenedObject<Manga | NewManga | undefined>({
   value: undefined,
 });

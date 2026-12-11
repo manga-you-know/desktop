@@ -225,18 +225,18 @@ export class MangaDexDl implements MangaDl {
 
   private toFavorite(manga: MangaDto, preferred?: string): NewManga {
     const attr = manga.attributes;
-    const name = decodeEntities(pickTitle(attr));
+    const title = decodeEntities(pickTitle(attr));
 
     const fileName = manga.relationships?.find((r) => r.type === "cover_art")
       ?.attributes?.fileName;
     const cover = fileName ? `${COVER_URL}/${manga.id}/${fileName}` : "";
 
-    const extraName = [
+    const alternativeTitles = [
       ...new Set(
         (attr.altTitles ?? [])
           .flatMap((t) => Object.values(t))
           .map(decodeEntities)
-          .filter((t) => t && t !== name),
+          .filter((t) => t && t !== title),
       ),
     ];
 
@@ -251,16 +251,16 @@ export class MangaDexDl implements MangaDl {
           : (languageOptions[0] ?? null);
 
     return {
-      id: 0,
+      title: title,
+      originalTitle: title,
       sourceId: manga.id,
-      name,
-      folderName: encodeURIComponent(name),
+      slug: encodeURIComponent(title),
       link: `${this.baseUrl}/title/${manga.id}`,
       currentCover: cover,
       covers: cover ? [cover] : [],
       source: SOURCE,
       status: toStatus(attr.status),
-      extraName,
+      alternativeTitles,
       genre: toGenres(attr),
       author: relationNames(manga.relationships, "author").join(", "),
       artist: relationNames(manga.relationships, "artist").join(", "),

@@ -15,6 +15,7 @@ export const mangas = sqliteTable(
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     title: text("title").notNull(),
+    originalTitle: text("original_title").notNull(),
     slug: text("slug").notNull(),
     link: text("link").notNull(),
     currentCover: text("current_cover").notNull(),
@@ -26,7 +27,7 @@ export const mangas = sqliteTable(
     readingStatus: text("reading_status")
       .$type<ReadingStatus>()
       .default("unknown"),
-    extraName: text("extra_name", { mode: "json" })
+    alternativeTitles: text("alternative_titles", { mode: "json" })
       .$type<string[]>()
       .default([]),
     genre: text("genre", { mode: "json" })

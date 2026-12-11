@@ -30,7 +30,8 @@
     themeMode,
     timeH,
   } from "@/states"; */
-  import type { ChapterListItem, Source } from "@/types/server";
+  import { openedManga } from "@/state/system.svelte";
+  import type { Chapter } from "@/types/chapter";
   import Icon from "@iconify/svelte";
   import { ScrollingValue } from "svelte-ux";
   import { VList } from "virtua/svelte";
@@ -41,13 +42,13 @@
   import { quartIn, quintIn } from "svelte/easing";
   import { delay } from "@/utils";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import type { Source as SourceDB } from "@/lib/types/db";
+  // import type { Source as SourceDB } from "@/lib/types/db";
   import { goto } from "$app/navigation";
 
-  let chaptersCache: Record<string, ChapterListItem[]> = $state({});
+  let chaptersCache: Record<string, Chapter[]> = $state({});
 
   openedManga.onvaluechange = () => {
-    if ("m" in manga && openedManga.value !== "") {
+    if ("m" in manga && openedManga.value !== undefined) {
       const key = openedManga.value;
       suwaManager.getMangaScreen(manga.m.id).then((m) => {
         openedMangas.value[key] = { ...openedMangas.value[key], m: m };

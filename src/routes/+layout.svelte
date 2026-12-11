@@ -1,6 +1,7 @@
 <script lang="ts">
   import "@/app.css";
-  import { Toaster } from "@/lib/components";
+  import { Sidebar as SidebarProv, Toaster } from "@/lib/components";
+  import { Sidebar } from "@/components";
   import { onMount, onDestroy } from "svelte";
   import {
     AddCustom,
@@ -31,8 +32,10 @@
     updateInfo,
     useFilter,
     windowEffects,
+    sidebarBehavior,
+    sidebarSide,
   } from "@/store";
-  import { titlebarMode } from "@/state/stored.svelte";
+  import { lastPage, titlebarMode } from "@/state/stored.svelte";
   import {
     checkForAppUpdates,
     initDatabase,
@@ -65,6 +68,8 @@
   import lucide from "@iconify-json/lucide/icons.json";
   import OpenManga from "./(app)/OpenManga.svelte";
   import { radiusLevel } from "@/state/stored.svelte";
+  import { openedManga } from "@/state/system.svelte";
+  import { fly } from "svelte/transition";
 
   addCollection(lucide);
 
@@ -185,6 +190,45 @@
     clearInterval(interval);
   });
 
+  type PageId = "home" | "favorites" | "library" | "browse" | "panels";
+
+  let runBoth = $state(0);
+
+  const pageDirection: Record<PageId, number> = {
+    home: 0,
+    favorites: 1,
+    library: 2,
+    browse: 3,
+    panels: 4,
+  };
+
+  function getPageId(path: string | null): PageId {
+    if (!path) return "favorites";
+    return path as PageId;
+  }
+
+  function getTransitionY(
+    currentId: PageId,
+    lastId: PageId,
+    isEntering: boolean,
+  ): number {
+    const currentPos = pageDirection[currentId];
+    const lastPos = pageDirection[lastId];
+    runBoth++;
+    if (
+      runBoth === 2 &&
+      !(currentId.includes("reader") && currentId.includes("player"))
+    ) {
+      lastPage.set(currentId + "/");
+      runBoth = 0;
+    }
+    if (currentPos > lastPos) {
+      return isEntering ? 200 : -200;
+    } else {
+      return isEntering ? -200 : 200;
+    }
+  }
+
   $effect(() => {
     if (!page.route?.id?.startsWith("/reader"))
       window.setProgressBar({
@@ -215,44 +259,87 @@
   <EditTags />
   <PatchNotes />
   <OpenManga />
-  {#if IS_MOBILE}
-    {@render children?.()}
-  {:else}
+  <div
+    class={cn(
+      "pointer-events-none fixed z-[999] h-screen w-screen transition-colors duration-300",
+      $useFilter &&
+        (!$filterReader || page.route.id?.startsWith("/reader")) &&
+        $filter,
+    )}
+  ></div>
+  <div
+    class={cn(
+      "flex flex-col overflow-hidden transition-colors duration-300",
+      !$windowEffects && "bg-background",
+      page.route.id?.startsWith("/reader") && "dark:bg-black",
+    )}
+  >
     <div
       class={cn(
-        "pointer-events-none fixed z-[999] h-screen w-screen transition-colors duration-300",
-        $useFilter &&
-          (!$filterReader || page.route.id?.startsWith("/reader")) &&
-          $filter,
+        "filter-effects h-screen w-screen",
+        $blackWhiteMode && "!grayscale",
       )}
-    ></div>
-    <div
-      class={cn(
-        "flex flex-col overflow-hidden transition-colors duration-300",
-        !$windowEffects && "bg-background",
-        page.route.id?.startsWith("/reader") && "dark:bg-black",
-      )}
+      style="--contrast: {$contrast}; --brightness: {$brightness}; --saturation: {$saturation}; --sepia: {$sepia};"
     >
+      {#if titlebarMode.value === "custom"}
+        <TitleBar />
+      {/if}
       <div
-        class={cn(
-          "filter-effects h-screen w-screen",
-          $blackWhiteMode && "!grayscale",
-        )}
-        style="--contrast: {$contrast}; --brightness: {$brightness}; --saturation: {$saturation}; --sepia: {$sepia};"
+        class={$isFullscreen || titlebarMode.value !== "custom"
+          ? "max-h-screen overflow-hidden"
+          : "max-h-[calc(100vh-2.5rem)] overflow-hidden"}
       >
-        {#if titlebarMode.value === "custom"}
-          <TitleBar />
-        {/if}
-        <div
-          class={$isFullscreen || titlebarMode.value !== "custom"
-            ? "max-h-screen overflow-hidden"
-            : "max-h-[calc(100vh-2.5rem)] overflow-hidden"}
-        >
-          {@render children?.()}
+        <div class="relative flex w-full select-none overflow-hidden">
+          <SidebarProv.Provider
+            class={cn("h-full", page.url.pathname === "/" && "m-0")}
+            open={$sidebarBehavior === "expand"}
+          >
+            <Sidebar variant="inset" />
+            <SidebarProv.Inset class={cn("p-2")}>
+              <div
+                class={cn(
+                  "z-5 absolute h-full w-full pb-4 pr-4 transition-all duration-500 ease-in-out",
+                  openedManga.active
+                    ? "translate-x-0 opacity-100"
+                    : "**:pointer-events-none pointer-events-none translate-x-80 opacity-0",
+                )}
+              >
+                <!-- <MangaView /> -->
+              </div>
+              {#key page.route.id}
+                <div
+                  class={cn(
+                    "absolute w-full pb-5",
+                    titlebarMode.value === "custom"
+                      ? "h-[calc(100vh-2.8rem)]"
+                      : "h-[99vh]",
+                  )}
+                  in:fly={{
+                    y: getTransitionY(
+                      getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
+                      getPageId(lastPage.value.replace("/", "")),
+                      true,
+                    ),
+                    duration: 300,
+                  }}
+                  out:fly={{
+                    y: getTransitionY(
+                      getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
+                      getPageId(lastPage.value.replace("/", "")),
+                      false,
+                    ),
+                    duration: 300,
+                  }}
+                >
+                  {@render children?.()}
+                </div>
+              {/key}
+            </SidebarProv.Inset>
+          </SidebarProv.Provider>
         </div>
       </div>
     </div>
-  {/if}
+  </div>
 </div>
 
 {@html radiusCss}

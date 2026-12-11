@@ -19,11 +19,11 @@
   import { onMount } from "svelte";
   import { searchNsfw, showInLibrary } from "@/state/stored.svelte";
   import { dbHelper } from "@/state/system.svelte";
-  import type { NewFavorite } from "@/types/favorite";
+  import type { NewManga } from "@/types/favorite";
   import { MANGASOURCES } from "@/constants";
 
   type Result = {
-    mangas: NewFavorite[];
+    mangas: NewManga[];
     loading?: boolean;
     hasNextPage?: boolean;
     error?: boolean;
@@ -42,7 +42,7 @@
   let searchState = $derived<"idle" | "loading" | "error">(
     lastPage?.error ? "error" : lastPage?.loading ? "loading" : "idle",
   );
-  let results = $derived<NewFavorite[]>(pages.flatMap((p) => p.mangas) ?? []);
+  let results = $derived<NewManga[]>(pages.flatMap((p) => p.mangas) ?? []);
 
   // $inspect(searchState);
 
@@ -52,10 +52,10 @@
   let divWidth = $state(0);
   let divOffset = $state(0);
 
-  let filteredManga: NewFavorite[] = $derived(
+  let filteredManga: NewManga[] = $derived(
     results.filter(
       (m) =>
-        m.name.toLowerCase().includes(resultsQuery.toLowerCase()) &&
+        m.title.toLowerCase().includes(resultsQuery.toLowerCase()) &&
         (showInLibrary.value
           ? true
           : dbHelper.mangasBySourceNSourceId[m.source + m.sourceId] ===
@@ -67,9 +67,9 @@
 
   let itemsPerRow = $derived(Math.floor(divWidth / CARD_WIDTH));
 
-  let rowedMangas: NewFavorite[][] = $derived.by(() => {
+  let rowedMangas: NewManga[][] = $derived.by(() => {
     if (!scrollContainer || divWidth < CARD_WIDTH) return [filteredManga];
-    return filteredManga.reduce((acc: NewFavorite[][], _, i) => {
+    return filteredManga.reduce((acc: NewManga[][], _, i) => {
       if (i % itemsPerRow === 0)
         acc.push(filteredManga.slice(i, i + itemsPerRow));
       return acc;

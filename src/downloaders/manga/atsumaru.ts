@@ -227,16 +227,16 @@ export class AtsumaruDl implements MangaDl {
     ];
 
     return {
-      id: 0,
+      title: page.title,
+      originalTitle: page.title,
       sourceId: page.id,
-      name: page.title,
-      folderName: getSlug(page.title),
+      slug: getSlug(page.title),
       link: `${this.baseUrl}/manga/${page.id}`,
       currentCover: cover,
       covers: cover ? [cover] : [],
       source: SOURCE,
       status: toStatus(page.status),
-      extraName: [
+      alternativeTitles: [
         ...new Set(
           (page.otherNames ?? []).filter((n) => n && n !== page.title),
         ),
@@ -326,16 +326,16 @@ export class AtsumaruDl implements MangaDl {
       );
 
       return {
-        id: 0,
+        title: doc.title,
+        originalTitle: doc.title,
         sourceId: doc.id,
-        name: doc.title,
-        folderName: getSlug(doc.title),
+        slug: getSlug(doc.title),
         link: `${this.baseUrl}/manga/${doc.id}`,
         currentCover: cover,
         covers: cover ? [cover] : [],
         source: SOURCE,
         status: toStatus(doc.status),
-        extraName:
+        alternativeTitles:
           doc.englishTitle && doc.englishTitle !== doc.title
             ? [doc.englishTitle]
             : [],

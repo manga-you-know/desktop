@@ -96,6 +96,8 @@ export class WeebCentralDl implements MangaDl {
     const info = sections.eq(0);
     const main = sections.eq(1);
 
+    const title = main.find("h1").first().text().trim();
+
     const cover = this.sourceImg(info);
 
     const descriptionParts: string[] = [];
@@ -133,8 +135,9 @@ export class WeebCentralDl implements MangaDl {
     }
 
     return {
-      name: main.find("h1").first().text().trim(),
-      folderName: slug,
+      title,
+      originalTitle: title,
+      slug,
       link: href,
       currentCover: cover,
       covers: cover ? [cover] : [],
@@ -143,7 +146,7 @@ export class WeebCentralDl implements MangaDl {
       status: toStatus(
         info.find("ul > li:has(strong:contains(Status)) > a").first().text(),
       ),
-      extraName: texts(
+      alternativeTitles: texts(
         main.find("li:has(strong:contains(Associated Name)) li"),
       ),
       genre: texts(
@@ -182,6 +185,11 @@ export class WeebCentralDl implements MangaDl {
     $("article").each((_, el) => {
       const article = $(el);
       const link = article.find("section > a").first();
+      const title = link
+        .find("div:not([class]):last-child")
+        .first()
+        .text()
+        .trim();
       const href = this.abs(link.attr("href"));
       if (!href) return;
 
@@ -190,14 +198,15 @@ export class WeebCentralDl implements MangaDl {
       const cover = this.sourceImg(article);
 
       mangas.push({
-        name: link.find("div:not([class]):last-child").first().text().trim(),
-        folderName: slug,
+        title,
+        originalTitle: title,
+        slug,
         link: href,
         currentCover: cover,
         covers: cover ? [cover] : [],
         source: SOURCE,
         sourceId: segments.at(-2) ?? "",
-        extraName: slug ? [slug.replace(/-/g, " ")] : [],
+        alternativeTitles: slug ? [slug.replace(/-/g, " ")] : [],
         author: article.find("a").eq(2).text().trim(),
         language: LANGUAGE,
         languageOptions: [LANGUAGE],

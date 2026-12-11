@@ -99,10 +99,10 @@ export class MangaPillDl implements MangaDl {
 
   private toFavorite(sourceId: string, name: string, cover: string): NewManga {
     return {
-      id: 0,
+      title: name,
+      originalTitle: name,
       sourceId,
-      name,
-      folderName: sourceId.split("/").filter(Boolean).pop() ?? sourceId,
+      slug: sourceId.split("/").filter(Boolean).pop() ?? sourceId,
       link: `${this.baseUrl}/manga/${sourceId}`,
       currentCover: cover,
       covers: cover ? [cover] : [],
@@ -153,8 +153,6 @@ export class MangaPillDl implements MangaDl {
       description,
       status: toStatus(statusText),
       genre: [...new Set(genres)],
-      author: "",
-      artist: "",
       lastFetched: new Date(),
     };
   }

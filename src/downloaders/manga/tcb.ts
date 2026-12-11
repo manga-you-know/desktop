@@ -71,10 +71,10 @@ export class TCBScansDl implements MangaDl {
 
   private toFavorite(sourceId: string, name: string, cover: string): NewManga {
     return {
-      id: 0,
-      name,
+      title: name,
+      originalTitle: name,
       sourceId,
-      folderName: sourceId.split("/").filter(Boolean).pop() ?? sourceId,
+      slug: sourceId.split("/").filter(Boolean).pop() ?? sourceId,
       link: this.abs(`/mangas/${sourceId}`),
       currentCover: cover,
       covers: cover ? [cover] : [],
@@ -148,7 +148,7 @@ export class TCBScansDl implements MangaDl {
     const q = query.trim().toLowerCase();
 
     return {
-      mangas: q ? all.filter((m) => m.name.toLowerCase().includes(q)) : all,
+      mangas: q ? all.filter((m) => m.title.toLowerCase().includes(q)) : all,
       hasNextPage: false,
     };
   }

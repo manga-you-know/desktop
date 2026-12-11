@@ -8,10 +8,10 @@
   import { dbHelper, mangaOpen } from "@/state/system.svelte";
   import { showInLibrary } from "@/state/stored.svelte";
   import { downloadManager } from "@/store";
-  import type { NewFavorite } from "@/types/favorite";
+  import type { NewManga } from "@/types/favorite";
 
   type Props = {
-    manga: NewFavorite;
+    manga: NewManga;
   };
 
   let { manga }: Props = $props();
@@ -119,7 +119,7 @@
     <span
       class="line-clamp-3 text-start text-[13px]/4 font-semibold text-white"
     >
-      {manga.name}
+      {manga.title}
     </span>
   </div>
 </button>
