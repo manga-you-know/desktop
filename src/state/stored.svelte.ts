@@ -139,7 +139,7 @@ export const searchNsfw = new StoredState<boolean>({
   alternatives: [true, false],
 });
 
-export const lastPage = new StoredState<string>({
+export const lastPage = new StoredState<RouteId>({
   key: "last_page",
   defaultValue: "/browse",
   store: "navigation",

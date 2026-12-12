@@ -17,7 +17,7 @@ pub fn run() {
         Migration {
             version: 2,
             description: "Add chapters and change favorites",
-            sql: include_str!("../migrations/0001_reflective_skreet.sql"),
+            sql: include_str!("../migrations/0001_condemned_pestilence.sql"),
             kind: MigrationKind::Up,
         },
     ];

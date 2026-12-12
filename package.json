@@ -109,6 +109,7 @@
     "bits-ui": "^1.8.0",
     "conventional-changelog-conventionalcommits": "10.4.1",
     "conventional-recommended-bump": "12.1.1",
+    "drizzle-kit": "^0.31.11",
     "embla-carousel-auto-scroll": "^8.6.0",
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-svelte": "^8.6.0",

@@ -66,10 +66,12 @@
   import { exit } from "@tauri-apps/plugin-process";
   import { addCollection } from "@iconify/svelte";
   import lucide from "@iconify-json/lucide/icons.json";
-  import OpenManga from "./(app)/OpenManga.svelte";
   import { radiusLevel } from "@/state/stored.svelte";
   import { openedManga } from "@/state/system.svelte";
   import { fly } from "svelte/transition";
+  import type { RouteId } from "$app/types";
+  import OpenManga from "./OpenManga.svelte";
+  import { afterNavigate } from "$app/navigation";
 
   addCollection(lucide);
 
@@ -190,44 +192,44 @@
     clearInterval(interval);
   });
 
-  type PageId = "home" | "favorites" | "library" | "browse" | "panels";
+  const pageIndex = {
+    "/home": 0,
+    "/favorites": 1,
+    "/library": 2,
+    "/browse": 3,
+    "/panels": 4,
+  } satisfies Partial<Record<RouteId, number>>;
 
-  let runBoth = $state(0);
-
-  const pageDirection: Record<PageId, number> = {
-    home: 0,
-    favorites: 1,
-    library: 2,
-    browse: 3,
-    panels: 4,
+  const getPageIndex = (route: RouteId) => {
+    if (route in pageIndex) {
+      return pageIndex[route as keyof typeof pageIndex];
+    } else {
+      return -1;
+    }
   };
 
-  function getPageId(path: string | null): PageId {
-    if (!path) return "favorites";
-    return path as PageId;
-  }
-
-  function getTransitionY(
-    currentId: PageId,
-    lastId: PageId,
-    isEntering: boolean,
-  ): number {
-    const currentPos = pageDirection[currentId];
-    const lastPos = pageDirection[lastId];
-    runBoth++;
+  const getY = (routeTo: RouteId | null, routeFrom: RouteId | null) => {
     if (
-      runBoth === 2 &&
-      !(currentId.includes("reader") && currentId.includes("player"))
+      routeTo &&
+      routeTo in pageIndex &&
+      routeFrom &&
+      routeFrom in pageIndex
     ) {
-      lastPage.set(currentId + "/");
-      runBoth = 0;
-    }
-    if (currentPos > lastPos) {
-      return isEntering ? 200 : -200;
+      const isDown = getPageIndex(routeTo) - getPageIndex(routeFrom) >= 0;
+      return isDown ? 250 : -250;
     } else {
-      return isEntering ? -200 : 200;
+      return 0;
     }
-  }
+  };
+
+  afterNavigate(({ to }) => {
+    if (to?.route.id) {
+      lastPage.value = to.route.id;
+    }
+    if (openedManga.active) {
+      openedManga.close();
+    }
+  });
 
   $effect(() => {
     if (!page.route?.id?.startsWith("/reader"))
@@ -315,20 +317,12 @@
                       : "h-[99vh]",
                   )}
                   in:fly={{
-                    y: getTransitionY(
-                      getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
-                      getPageId(lastPage.value.replace("/", "")),
-                      true,
-                    ),
-                    duration: 300,
+                    y: getY(page.route.id, lastPage.value),
+                    duration: 400,
                   }}
                   out:fly={{
-                    y: getTransitionY(
-                      getPageId(page.route.id?.replace("/(app)/", "") ?? ""),
-                      getPageId(lastPage.value.replace("/", "")),
-                      false,
-                    ),
-                    duration: 300,
+                    y: getY(page.route.id, lastPage.value) * -1,
+                    duration: 400,
                   }}
                 >
                   {@render children?.()}

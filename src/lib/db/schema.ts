@@ -285,30 +285,57 @@ export const markFavorites = sqliteTable(
   ],
 );
 
-/* export const usersRelations = relations(users, ({ many }) => ({
-  favorites: many(favorites),
-  marks: many(marks),
-})); */
-
-export const favoritesRelations = relations(mangas, ({ one, many }) => ({
-  /* user: one(users, {
-    fields: [favorites.userId],
-    references: [users.id],
-  }), */
+export const mangasRelations = relations(mangas, ({ many }) => ({
+  chapters: many(chapters),
   readedChapters: many(readed),
   markLinks: many(markFavorites),
+  categoryLinks: many(categoriesMangas),
+  savedPanels: many(savedPanels),
 }));
 
-export const marksRelations = relations(marks, ({ one, many }) => ({
-  /* user: one(users, {
-    fields: [marks.userId],
-    references: [users.id],
-  }), */
-  favoriteLinks: many(markFavorites),
+export const chaptersRelations = relations(chapters, ({ one, many }) => ({
+  manga: one(mangas, {
+    fields: [chapters.mangaId],
+    references: [mangas.id],
+  }),
+  savedPanels: many(savedPanels),
+}));
+
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  mangaLinks: many(categoriesMangas),
+}));
+
+export const categoriesMangasRelations = relations(
+  categoriesMangas,
+  ({ one }) => ({
+    category: one(categories, {
+      fields: [categoriesMangas.categoryId],
+      references: [categories.id],
+    }),
+    manga: one(mangas, {
+      fields: [categoriesMangas.mangaId],
+      references: [mangas.id],
+    }),
+  }),
+);
+
+export const savedPanelsRelations = relations(savedPanels, ({ one }) => ({
+  manga: one(mangas, {
+    fields: [savedPanels.mangaId],
+    references: [mangas.id],
+  }),
+  chapter: one(chapters, {
+    fields: [savedPanels.chapterId],
+    references: [chapters.id],
+  }),
+}));
+
+export const marksRelations = relations(marks, ({ many }) => ({
+  mangaLinks: many(markFavorites),
 }));
 
 export const readedRelations = relations(readed, ({ one }) => ({
-  favorite: one(mangas, {
+  manga: one(mangas, {
     fields: [readed.favoriteId],
     references: [mangas.id],
   }),
@@ -319,7 +346,7 @@ export const markFavoritesRelations = relations(markFavorites, ({ one }) => ({
     fields: [markFavorites.markId],
     references: [marks.id],
   }),
-  favorite: one(mangas, {
+  manga: one(mangas, {
     fields: [markFavorites.favoriteId],
     references: [mangas.id],
   }),
