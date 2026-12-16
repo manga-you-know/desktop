@@ -147,6 +147,12 @@ export const lastPage = new StoredState<RouteId>({
 
 // Appearance
 
+export const sidebarSide = new StoredState<"left" | "right">({
+  key: "sidebar_side",
+  defaultValue: "left",
+  store: "settings",
+});
+
 export const radiusLevel = new StoredState<number>({
   key: "radius_level",
   defaultValue: 4,

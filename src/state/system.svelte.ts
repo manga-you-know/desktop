@@ -137,9 +137,55 @@ class TimeH {
 
 export const timeH = new TimeH();
 
-export const mangaOpen = new OpenedObject<Favorite | NewManga | undefined>({
-  value: undefined,
-});
+type MangaTab = "read" | "edit" | "images";
+
+class MangaOpen {
+  #active: boolean = $state(false);
+  #manga: Manga | NewManga | undefined = $state(undefined);
+  #tab: MangaTab = $state("read");
+  onActiveChange: (_: boolean) => void = (_) => { };
+  onMangaChange: (_: Manga | NewManga | undefined) => void = (_) => { };
+  onTabChange: (_: MangaTab) => void = (_) => { };
+
+  get active() {
+    return this.#active;
+  }
+
+  set active(val: boolean) {
+    this.#active = val;
+    this.onActiveChange(val);
+  }
+
+  get manga() {
+    return this.#manga;
+  }
+
+  set manga(m: Manga | NewManga | undefined) {
+    this.#manga = m;
+    this.onMangaChange(m);
+  }
+
+  get tab() {
+    return this.#tab;
+  }
+
+  set tab(t: MangaTab) {
+    this.#tab = t;
+    this.onTabChange(t);
+  }
+
+  open(manga: Manga | NewManga, tab: MangaTab = "read") {
+    this.manga = manga;
+    this.tab = tab;
+    this.active = true;
+  }
+
+  close() {
+    this.active = false;
+  }
+}
+
+export const mangaOpen = new MangaOpen();
 
 export const openedManga = new OpenedObject<Manga | NewManga | undefined>({
   value: undefined,

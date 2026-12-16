@@ -66,10 +66,10 @@ export const mangas = sqliteTable(
       .$type<Record<string, any>>()
       .default({}),
   },
-  /* (t) => [
-    unique().on(t.sourceId, t.source, t.type, t.userId),
-    index("idx_favorite_user_id").on(t.userId),
-  ], */
+  (t) => [
+    unique("uq_manga_source_source_id").on(t.source, t.sourceId),
+    index("idx_manga_in_library").on(t.inLibrary),
+  ],
 );
 
 export const chapters = sqliteTable(

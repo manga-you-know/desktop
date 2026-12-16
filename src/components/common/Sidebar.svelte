@@ -25,10 +25,8 @@
     downloadManager,
     preferableLanguage,
     keepReading,
-    sidebarSide,
   } from "@/store";
-  import { titlebarMode } from "@/state/stored.svelte";
-  import Icon from "@iconify/svelte";
+  import { sidebarSide, titlebarMode } from "@/state/stored.svelte";
   import type { Downloading, FavoriteLoaded } from "@/types";
   import { useSidebar } from "@/lib/components/ui/sidebar";
   import { IS_MOBILE } from "@/constants";
@@ -38,6 +36,7 @@
   import { ReadedDB } from "@/repositories";
   import { get } from "svelte/store";
   import { onMount } from "svelte";
+  import Icon from "@iconify/svelte";
 
   const items = [
     {
@@ -128,7 +127,7 @@
 <Sidebar.Root
   class={cn("border-0 px-0 pb-0", titlebarMode.value === "custom" && "pt-7")}
   {variant}
-  side={$sidebarSide}
+  side={sidebarSide.value}
   collapsible="icon"
 >
   <Sidebar.Header class="px-0 group-data-[side=left]:-ml-[2px]">

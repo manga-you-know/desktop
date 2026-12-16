@@ -61,7 +61,6 @@
     filterReader,
     downloadPath,
     openFavoriteChapter,
-    sidebarSide,
     activatedSources,
   } from "@/store";
   import { onMount } from "svelte";
@@ -78,7 +77,11 @@
   import { emit, listen } from "@tauri-apps/api/event";
   import { delay } from "@/utils";
   import { toast } from "svelte-sonner";
-  import { radiusLevel, titlebarMode } from "@/state/stored.svelte";
+  import {
+    radiusLevel,
+    sidebarSide,
+    titlebarMode,
+  } from "@/state/stored.svelte";
 
   let isSearchingUpdates = $state(false);
   let version = $state("");
@@ -669,20 +672,20 @@
                   <div
                     class={cn(
                       "mx-2 h-9 w-[4.8rem] translate-x-0 rounded-xl bg-primary transition-all duration-300",
-                      $sidebarSide === "right" && "translate-x-[5.2rem]",
+                      sidebarSide.value === "right" && "translate-x-[5.2rem]",
                     )}
                   ></div>
                 </div>
                 <Button
                   class={cn(
                     "z-[2] h-9 w-24 bg-transparent duration-300",
-                    $sidebarSide === "left" &&
+                    sidebarSide.value === "left" &&
                       "!text-secondary hover:bg-background/20",
                   )}
                   size="sm"
                   variant="secondary"
                   onclick={() => {
-                    $sidebarSide = "left";
+                    sidebarSide.value = "left";
                     saveSettings();
                   }}
                 >
@@ -691,13 +694,13 @@
                 <Button
                   class={cn(
                     "z-[2] h-9 w-24 bg-transparent duration-300 ",
-                    $sidebarSide === "right" &&
+                    sidebarSide.value === "right" &&
                       "!text-secondary hover:bg-background/20",
                   )}
                   size="sm"
                   variant="secondary"
                   onclick={() => {
-                    $sidebarSide = "right";
+                    sidebarSide.value = "right";
                     saveSettings();
                   }}
                 >

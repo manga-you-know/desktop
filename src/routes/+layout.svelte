@@ -67,11 +67,12 @@
   import { addCollection } from "@iconify/svelte";
   import lucide from "@iconify-json/lucide/icons.json";
   import { radiusLevel } from "@/state/stored.svelte";
-  import { openedManga } from "@/state/system.svelte";
+  import { mangaOpen } from "@/state/system.svelte";
   import { fly } from "svelte/transition";
   import type { RouteId } from "$app/types";
-  import OpenManga from "./OpenManga.svelte";
+  // import OpenManga from "./OpenManga.svelte";
   import { afterNavigate } from "$app/navigation";
+  import MangaView from "./MangaView.svelte";
 
   addCollection(lucide);
 
@@ -226,8 +227,8 @@
     if (to?.route.id) {
       lastPage.value = to.route.id;
     }
-    if (openedManga.active) {
-      openedManga.close();
+    if (mangaOpen.active) {
+      mangaOpen.close();
     }
   });
 
@@ -260,7 +261,7 @@
   <Update />
   <EditTags />
   <PatchNotes />
-  <OpenManga />
+  <!-- <OpenManga /> -->
   <div
     class={cn(
       "pointer-events-none fixed z-[999] h-screen w-screen transition-colors duration-300",
@@ -291,7 +292,7 @@
           ? "max-h-screen overflow-hidden"
           : "max-h-[calc(100vh-2.5rem)] overflow-hidden"}
       >
-        <div class="relative flex w-full select-none overflow-hidden">
+        <div class="relative flex w-full select-none overflow-clip">
           <SidebarProv.Provider
             class={cn("h-full", page.url.pathname === "/" && "m-0")}
             open={$sidebarBehavior === "expand"}
@@ -300,13 +301,13 @@
             <SidebarProv.Inset class={cn("p-2")}>
               <div
                 class={cn(
-                  "z-5 absolute h-full w-full pb-4 pr-4 transition-all duration-500 ease-in-out",
-                  openedManga.active
+                  "absolute z-[5] h-full w-full pb-4 pr-4 transition-all duration-500 ease-in-out",
+                  mangaOpen.active
                     ? "translate-x-0 opacity-100"
-                    : "**:pointer-events-none pointer-events-none translate-x-80 opacity-0",
+                    : "pointer-events-none translate-x-80 opacity-0 [&_*]:pointer-events-none",
                 )}
               >
-                <!-- <MangaView /> -->
+                <MangaView />
               </div>
               {#key page.route.id}
                 <div

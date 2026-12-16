@@ -4,7 +4,7 @@
   import { Button, Badge, Label } from "@/lib/components";
   import {
     ReadFavorite,
-    EditFavorite,
+    // EditFavorite,
     FavoriteContext,
     AskDelete,
     Tooltip,
@@ -47,12 +47,8 @@
   let nextChaptersImages: string[] = $state([]);
   let favoriteLoad = $derived($favoritesLoaded[strNotEmpty(favorite.id)]);
   let variant:
-    | "destructive"
-    | "secondary"
-    | "info"
-    | "default"
-    | "outline"
-    | undefined = $derived(favoriteLoad.toReadCount > 0 ? "info" : "secondary");
+    "destructive" | "secondary" | "info" | "default" | "outline" | undefined =
+    $derived(favoriteLoad.toReadCount > 0 ? "info" : "secondary");
 
   async function updateReaded() {
     favoriteLoad.readeds = await ReadedDB.getReadeds(favorite);
@@ -138,7 +134,7 @@
 {:else}
   <ReadFavorite {favorite} bind:open={isOpen} />
 {/if}
-<EditFavorite {favorite} bind:open={isEdit} />
+<!-- <EditFavorite {favorite} bind:open={isEdit} /> -->
 <AskDelete {favorite} bind:open={isDelete} />
 <PickTags {favorite} bind:open={isPicking} bind:markeds />
 <FavoriteContext
@@ -153,10 +149,10 @@
 >
   <button
     class={cn(
-      "group relative rounded-2xl h-[234px] max-h-[234px] w-[158px] max-w-[158px] border-transparent flex flex-col p-1 items-center justify-center transition-* duration-200 ease-in-out outline-none bg-gray-400 hover:bg-gray-300 dark:bg-secondary dark:hover:bg-secondary/50 dark:hover:shadow-lg transform focus:bg-slate-400 dark:focus:bg-gray-800 focus:shadow-lg hover:opacity-100 hover:bg-transparent hover:border-1 dark:hover:border-gray-500 no-blurry",
+      "transition-* hover:border-1 no-blurry group relative flex h-[234px] max-h-[234px] w-[158px] max-w-[158px] transform flex-col items-center justify-center rounded-2xl border-transparent bg-gray-400 p-1 outline-none duration-200 ease-in-out hover:bg-gray-300 hover:bg-transparent hover:opacity-100 focus:bg-slate-400 focus:shadow-lg dark:bg-secondary dark:hover:border-gray-500 dark:hover:bg-secondary/50 dark:hover:shadow-lg dark:focus:bg-gray-800",
       favoriteLoad.toReadCount > 0 ? "opacity-100" : "opacity-60",
       IS_MOBILE ? "" : "hover:scale-[1.08]",
-      isContext && "!scale-[1.15] !border-1 !border-white opacity-100",
+      isContext && "!border-1 !scale-[1.15] !border-white opacity-100",
     )}
     onclick={() => {
       if (favoriteLoad.nextChapter === null || !$openFavoriteChapter) {
@@ -170,21 +166,21 @@
     <Image
       src={$coversLoaded[favorite.cover] ?? favorite.cover}
       alt={favorite.name}
-      class="w-[155px] min-w-[155px] max-w-[155px] max-h-[225px] object-contain rounded-2xl !bg-transparent"
+      class="max-h-[225px] w-[155px] min-w-[155px] max-w-[155px] rounded-2xl !bg-transparent object-contain"
       id={strNotEmpty(favorite.id)}
     />
     <div
-      class="w-full h-full fixed rounded-t-[80%] flex flex-col justify-between items-center -m-[5.5px]"
+      class="fixed -m-[5.5px] flex h-full w-full flex-col items-center justify-between rounded-t-[80%]"
     >
       <!-- <Badge
             class=" w-40 max-w-40 flex justify-center rounded-xl bg-"
             {variant}
           > -->
       <div
-        class="h-52 w-[158px] max-w-[158px] rounded-t-2xl flex justify-center from-background bg-gradient-to-b to-50% to-transparent"
+        class="flex h-52 w-[158px] max-w-[158px] justify-center rounded-t-2xl bg-gradient-to-b from-background to-transparent to-50%"
       >
         <Label
-          class="max-w-[145px] mt-[7px] text-sm truncate opacity-100 text-gray-600 dark:text-white"
+          class="mt-[7px] max-w-[145px] truncate text-sm text-gray-600 opacity-100 dark:text-white"
         >
           {favorite.name}
         </Label>
@@ -193,37 +189,37 @@
 
       <div
         class={cn(
-          "w-full h-full px-[5px] fixed transform transition-all duration-300 ease-in-out group-hover:translate-x-0 flex flex-col justify-end items-start",
+          "fixed flex h-full w-full transform flex-col items-start justify-end px-[5px] transition-all duration-300 ease-in-out group-hover:translate-x-0",
           favoriteLoad.toReadCount > 0
-            ? "opacity-100 translate-x-0"
+            ? "translate-x-0 opacity-100"
             : IS_MOBILE
               ? ""
-              : "opacity-0 -translate-x-[15%] group-hover:opacity-100",
+              : "-translate-x-[15%] opacity-0 group-hover:opacity-100",
         )}
       >
         <Badge
           class={cn(
-            "min-w-10 max-w-12 h-10 mb-1 flex justify-center rounded-xl text-center cursor-default ",
+            "mb-1 flex h-10 min-w-10 max-w-12 cursor-default justify-center rounded-xl text-center ",
             favoriteLoad.toReadCount > 0 &&
-              "group-hover:scale-[0.9] group-hover:ring-2 group-hover:ring-info/90 group-hover:ring-offset-white group-hover:ring-offset-2 transition-all duration-500",
+              "transition-all duration-500 group-hover:scale-[0.9] group-hover:ring-2 group-hover:ring-info/90 group-hover:ring-offset-2 group-hover:ring-offset-white",
           )}
           {variant}
           tabindex={-1}
         >
           {#if favoriteLoad.isLoading}
-            <Icon icon="line-md:loading-alt-loop" class="w-5 h-5" />
+            <Icon icon="line-md:loading-alt-loop" class="h-5 w-5" />
           {:else if favoriteLoad.toReadCount > 0}
             <Label class="text-nowrap" tabindex={-1}>
               +<ScrollingValue axis="y" value={favoriteLoad.toReadCount ?? 0} />
             </Label>
           {:else}
-            <Icon icon="mingcute:check-2-fill" class="w-5 h-5" />
+            <Icon icon="mingcute:check-2-fill" class="h-5 w-5" />
           {/if}
         </Badge>
       </div>
       <div
         class={cn(
-          "w-full h-full flex fixed items-end justify-center transform transition-all ease-in-out duration-300",
+          "fixed flex h-full w-full transform items-end justify-center transition-all duration-300 ease-in-out",
           !IS_MOBILE &&
             (favoriteLoad.chapters.length > 0 || favoriteLoad.isLoading) &&
             "translate-y-[15%] opacity-0 group-hover:translate-y-0 group-hover:opacity-100",
@@ -231,7 +227,7 @@
       >
         <Badge
           {variant}
-          class="w-14 mb-1 flex justify-center text-xs -px-[0.2px]"
+          class="-px-[0.2px] mb-1 flex w-14 justify-center text-xs"
         >
           {`${
             favoriteLoad.chapters.length - favoriteLoad.toReadCount
@@ -240,7 +236,7 @@
       </div>
       <div
         class={cn(
-          "w-full h-full flex fixed items-end justify-end p-1 transition-all ease-in-out duration-300",
+          "fixed flex h-full w-full items-end justify-end p-1 transition-all duration-300 ease-in-out",
           !IS_MOBILE && favoriteLoad.nextChapter
             ? "translate-x-0 opacity-100 group-hover:translate-x-[15%] group-hover:opacity-0"
             : "hidden",
@@ -253,13 +249,13 @@
 
       <div
         class={cn(
-          "w-full h-22 flex flex-col justify-end items-end p-1 transform  transition-all duration-300 ease-in-out",
+          "h-22 flex w-full transform flex-col items-end justify-end p-1  transition-all duration-300 ease-in-out",
           !IS_MOBILE &&
             "translate-x-[10%] opacity-0 group-hover:translate-x-0 group-hover:opacity-100",
         )}
       >
         <div
-          class="flex flex-col mr-0.5 justify-end rounded-xl shadow-sm"
+          class="mr-0.5 flex flex-col justify-end rounded-xl shadow-sm"
           role="group"
         >
           <Button
@@ -273,7 +269,7 @@
             <Icon icon="lucide:chevrons-right" class="!size-4" />
           </Button>
           <Button
-            class="rounded-none -my-[1px]"
+            class="-my-[1px] rounded-none"
             size="sm"
             tabindex={-1}
             {variant}
@@ -285,7 +281,7 @@
             <Icon icon="lucide:square-pen" class="!size-4" />
           </Button>
           <Button
-            class="rounded-t-none rounded-b-2xl"
+            class="rounded-b-2xl rounded-t-none"
             size="sm"
             tabindex={-1}
             onclick={(e: Event) => {

@@ -102,7 +102,7 @@ export const filter = writable<string>("bg-amber-500/20");
 export const blurEffects = writable<boolean>(true);
 export const windowEffects = writable<boolean>(false);
 export const keepReading = writable<boolean>(true);
-export const markReaded = writable<"start" | "end" | "manual">("start");
+export const markReaded = writable<"start" | "end" | "manual">("end");
 export const discordIntegration = writable<boolean>(false);
 export const preferableLanguage = writable<Language>({
   id: "en",

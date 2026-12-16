@@ -2,7 +2,7 @@ import { fontFamily } from "tailwindcss/defaultTheme";
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 import colors from "tailwindcss/colors";
-import layerstack from "@layerstack/tailwind/plugin";
+// import layerstack from "@layerstack/tailwind/plugin";
 
 const config: Config = {
   darkMode: ["class"],
@@ -19,6 +19,15 @@ const config: Config = {
       screens: {
         "2xl": "1400px",
       },
+    },
+    screens: {
+      /* xss: "20rem",
+      xs: "25rem",
+      sm: "40rem",
+      md: "48rem",
+      lg: "64rem",
+      xl: "80rem",
+      "2xl": "96rem", */
     },
     extend: {
       screens: {
@@ -215,7 +224,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [tailwindcssAnimate, layerstack],
+  plugins: [tailwindcssAnimate],
 };
 
 export default config;

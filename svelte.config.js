@@ -20,7 +20,6 @@ const config = {
         "/library",
         "/panels",
         "/browse",
-        "/notificator",
         "/reader/0/0",
         "/reader/2/1",
         "/reader/4/2",

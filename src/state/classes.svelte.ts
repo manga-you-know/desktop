@@ -1,9 +1,9 @@
 export class ValueState<T> {
   #value: T = $state()!;
-  onchange: (value: T) => void;
+  onChange: (value: T) => void;
   constructor(config: { value: T; onchange?: (_value: T) => void }) {
     this.#value = config.value;
-    this.onchange = config.onchange ?? (() => { });
+    this.onChange = config.onchange ?? (() => { });
   }
 
   get value() {
@@ -12,7 +12,7 @@ export class ValueState<T> {
 
   set value(v: T) {
     this.#value = v;
-    this.onchange?.(v);
+    this.onChange?.(v);
   }
 }
 
@@ -54,13 +54,13 @@ export class RefreshListState<T> extends RefreshState<T[]> {
 
 export class OpenState {
   #active = $state(false);
-  onchange: (value: boolean) => void;
+  onChange: (value: boolean) => void;
 
   constructor(config?: {
     value?: boolean;
     onchange?: (_open: boolean) => void;
   }) {
-    this.onchange = config?.onchange ?? (() => { });
+    this.onChange = config?.onchange ?? (() => { });
     this.#active = config?.value ?? false;
   }
 
@@ -70,20 +70,20 @@ export class OpenState {
 
   set active(open) {
     this.#active = open;
-    this.onchange(open);
+    this.onChange(open);
   }
 
   open = (): boolean => {
     const wasOpen = this.#active;
     this.#active = true;
-    this.onchange(true);
+    this.onChange(true);
     return wasOpen;
   };
 
   close = (): boolean => {
     const wasOpen = this.#active;
     this.#active = false;
-    this.onchange(false);
+    this.onChange(false);
     return wasOpen;
   };
 }
@@ -91,17 +91,17 @@ export class OpenState {
 export class OpenedObject<T> {
   #value: T = $state()!;
   #active: boolean = $state(false);
-  onvaluechange: (_: T) => void;
-  onopenchange: (_: boolean) => void;
+  onValueChange: (_: T) => void;
+  onOpenChange: (_: boolean) => void;
 
   constructor(config: {
     value: T;
-    onvaluechange?: (_: T) => void;
-    onopenchange?: (_: boolean) => void;
+    onValueChange?: (_: T) => void;
+    onOpenChange?: (_: boolean) => void;
   }) {
     this.#value = config.value;
-    this.onvaluechange = config?.onvaluechange ?? (() => { });
-    this.onopenchange = config?.onopenchange ?? (() => { });
+    this.onValueChange = config?.onValueChange ?? (() => { });
+    this.onOpenChange = config?.onOpenChange ?? (() => { });
   }
 
   get value(): T {
@@ -110,7 +110,7 @@ export class OpenedObject<T> {
 
   set value(v: T) {
     this.#value = v;
-    this.onvaluechange?.(v);
+    this.onValueChange?.(v);
   }
 
   get active(): boolean {
@@ -119,28 +119,28 @@ export class OpenedObject<T> {
 
   set active(v: boolean) {
     this.#active = v;
-    this.onopenchange?.(v);
+    this.onOpenChange?.(v);
   }
 
   set(v: T) {
     this.#value = v;
-    this.onvaluechange?.(v);
+    this.onValueChange?.(v);
   }
 
   open = (v: T): boolean => {
     const wasOpen = this.#active;
     this.#value = v;
     this.#active = true;
-    this.onopenchange?.(true);
-    this.onvaluechange?.(this.#value);
+    this.onOpenChange?.(true);
+    this.onValueChange?.(this.#value);
     return wasOpen;
   };
 
   close = (): boolean => {
     const wasOpen = this.#active;
     this.#active = false;
-    this.onopenchange?.(false);
-    this.onvaluechange?.(this.#value);
+    this.onOpenChange?.(false);
+    this.onValueChange?.(this.#value);
     return wasOpen;
   };
 }

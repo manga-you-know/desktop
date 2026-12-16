@@ -5,7 +5,7 @@
     FavoriteContext,
     ReadFavorite,
     WatchFavorite,
-    EditFavorite,
+    // EditFavorite,
     AskDelete,
     PickTags,
     Image,
@@ -62,7 +62,7 @@
 {:else}
   <ReadFavorite {favorite} bind:open={isOpen} />
 {/if}
-<EditFavorite {favorite} bind:open={isEdit} />
+<!-- <EditFavorite {favorite} bind:open={isEdit} /> -->
 <AskDelete {favorite} bind:open={isDelete} />
 <PickTags {favorite} bind:open={isPicking} bind:markeds />
 <FavoriteContext
@@ -78,41 +78,41 @@
   <button
     id="library-{favorite.id}"
     class={cn(
-      "group relative rounded-2xl h-[264px] max-h-[264px] w-[158px] max-w-[158px] flex flex-col p-1 items-center transition-all duration-300 ease-in-out border border-transparent outline-none bg-gray-400 hover:bg-gray-300 dark:bg-secondary/30 dark:hover:bg-secondary/50 hover:cursor-pointer hover:shadow-lg transform  over:border-white hover:border-1 focus:shadow-lg no-blurry",
+      "over:border-white hover:border-1 no-blurry group relative flex h-[264px] max-h-[264px] w-[158px] max-w-[158px] transform flex-col items-center rounded-2xl border border-transparent bg-gray-400 p-1 outline-none transition-all duration-300 ease-in-out hover:cursor-pointer hover:bg-gray-300  hover:shadow-lg focus:shadow-lg dark:bg-secondary/30 dark:hover:bg-secondary/50",
       !IS_MOBILE && "hover:scale-[1.08]",
       isContext && "!scale-[1.15]",
     )}
     onclick={() => (isOpen = true)}
   >
-    <div class="flex items-center justify-center h-[224px] mt-[30px]">
+    <div class="mt-[30px] flex h-[224px] items-center justify-center">
       {#key $coversLoaded[favorite.cover]}
         <Image
-          class="w-[146px] min-w-[146px] max-w-[146px] max-h-[224px] object-contain rounded-xl"
+          class="max-h-[224px] w-[146px] min-w-[146px] max-w-[146px] rounded-xl object-contain"
           src={$coversLoaded[favorite.cover] ?? favorite.cover}
           alt={favorite.name}
           id={favorite.id?.toString() || ""}
         />
       {/key}
     </div>
-    <div class="w-full h-full fixed flex flex-col justify-between items-center">
+    <div class="fixed flex h-full w-full flex-col items-center justify-between">
       <Badge
-        class="w-[150px] max-w-[148px] flex justify-center rounded-xl"
+        class="flex w-[150px] max-w-[148px] justify-center rounded-xl"
         variant="secondary"
       >
-        <Label class="text-sm truncate">
+        <Label class="truncate text-sm">
           {favorite.name}
         </Label>
       </Badge>
       <div
         class={cn(
-          "w-full h-8 flex justify-center mb-2 p-1 transform  transition-all duration-300 ease-in-out ",
+          "mb-2 flex h-8 w-full transform justify-center p-1  transition-all duration-300 ease-in-out ",
           !IS_MOBILE &&
-            "opacity-0 group-hover:opacity-100 translate-y-full group-hover:translate-y-0",
+            "translate-y-full opacity-0 group-hover:translate-y-0 group-hover:opacity-100",
         )}
       >
         <div class="inline-flex rounded-md shadow-sm" role="group">
           <Button
-            class="rounded-r-none rounded-l-2xl"
+            class="rounded-l-2xl rounded-r-none"
             variant="secondary"
             size="sm"
             tabindex={-1}
@@ -121,11 +121,11 @@
               isDelete = true;
             }}
           >
-            <Icon icon="lucide:trash" class="w-4 h-4" />
+            <Icon icon="lucide:trash" class="h-4 w-4" />
           </Button>
 
           <Button
-            class="rounded-none !-mx-[1px]"
+            class="!-mx-[1px] rounded-none"
             variant="secondary"
             size="sm"
             tabindex={-1}
@@ -134,7 +134,7 @@
               isEdit = true;
             }}
           >
-            <Icon icon="lucide:square-pen" class="w-4 h-4" />
+            <Icon icon="lucide:square-pen" class="h-4 w-4" />
           </Button>
           <Button
             class="rounded-l-none rounded-r-2xl"
@@ -147,7 +147,7 @@
               isPicking = true;
             }}
           >
-            <Icon icon="lucide:bookmark" class="w-4 h-4" />
+            <Icon icon="lucide:bookmark" class="h-4 w-4" />
           </Button>
         </div>
       </div>

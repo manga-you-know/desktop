@@ -10,8 +10,8 @@
     SIDEBAR_WIDTH_ICON,
   } from "./constants.js";
   import { setSidebar } from "./context.svelte.js";
-  import { sidebarSide, windowEffects } from "@/store";
-  import { titlebarMode } from "@/state/stored.svelte";
+  import { windowEffects } from "@/store";
+  import { sidebarSide, titlebarMode } from "@/state/stored.svelte";
 
   let {
     ref = $bindable(null),
@@ -57,7 +57,7 @@
       $windowEffects
         ? "has-[[data-variant=inset]]:bg-transparent"
         : "has-[[data-variant=inset]]:bg-sidebar/60",
-      $sidebarSide === "right" && "flex-row-reverse",
+      sidebarSide.value === "right" && "flex-row-reverse",
       className,
     )}
     bind:this={ref}
