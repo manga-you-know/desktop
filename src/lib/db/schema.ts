@@ -17,13 +17,14 @@ export const mangas = sqliteTable(
     title: text("title").notNull(),
     originalTitle: text("original_title").notNull(),
     slug: text("slug").notNull(),
-    link: text("link").notNull(),
+    realUrl: text("real_url").notNull(),
     currentCover: text("current_cover").notNull(),
+    originalCover: text("original_cover").notNull(),
+    covers: text("covers", { mode: "json" }).$type<string[]>().default([]),
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
     status: text("status").$type<MangaStatus>().default("unknown"),
     type: text("type").default("manga"),
-    covers: text("covers", { mode: "json" }).$type<string[]>().default([]),
     readingStatus: text("reading_status")
       .$type<ReadingStatus>()
       .default("unknown"),
@@ -41,6 +42,7 @@ export const mangas = sqliteTable(
     rating: real("grade"),
     author: text("author"),
     artist: text("artist"),
+    isHidden: integer("is_hidden", { mode: "boolean" }).default(false),
     inLibrary: integer("in_library", { mode: "boolean" }).default(false),
     isFavorite: integer("is_favorite", {
       mode: "boolean",
@@ -50,17 +52,16 @@ export const mangas = sqliteTable(
     }).default(false),
     description: text("description").default(""),
     readingTimeSeconds: integer("reading_time_seconds").notNull().default(0),
-    lastFetched: integer("lastFetched", { mode: "timestamp" }).$defaultFn(
-      () => new Date(),
-    ),
+    lastFetched: integer("lastFetched", { mode: "timestamp" }),
     lastFetchedChapters: integer("lastFetchedChapters", {
       mode: "timestamp",
-    }).default(sql`(unixepoch())`),
-    updatedAt: integer("update_at", { mode: "timestamp" }).$defaultFn(
-      () => new Date(),
+    }),
+    updatedAt: integer("update_at", { mode: "timestamp" }).default(
+      sql`(unixepoch())`,
     ),
-    createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
-      () => new Date(),
+    inLibraryAt: integer("in_library_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" }).default(
+      sql`(unixepoch())`,
     ),
     meta: text("meta", { mode: "json" })
       .$type<Record<string, any>>()
@@ -68,7 +69,7 @@ export const mangas = sqliteTable(
   },
   (t) => [
     unique("uq_manga_source_source_id").on(t.source, t.sourceId),
-    index("idx_manga_in_library").on(t.inLibrary),
+    index("idx_manga_library_added").on(t.inLibrary, t.inLibraryAt),
   ],
 );
 
@@ -105,13 +106,14 @@ export const chapters = sqliteTable(
       .default({}),
   },
   (t) => [
-    unique().on(t.sourceId, t.chapterId),
-    index("idx_chapter_source_id").on(t.sourceId),
+    unique("uq_chapter_source_source_id_chapter_id").on(
+      t.source,
+      t.sourceId,
+      t.chapterId,
+    ),
+    index("idx_chapter_manga_id_order").on(t.mangaId, t.sourceOrder),
     index("idx_chapter_chapter_id").on(t.chapterId),
-    index("idx_chapter_is_read").on(t.isRead),
-    index("idx_chapter_is_hidden").on(t.isHidden),
     index("idx_chapter_read_at").on(t.readAt),
-    index("idx_chapter_fetched_at").on(t.fetchedAt),
   ],
 );
 
@@ -200,7 +202,6 @@ export const savedPanels = sqliteTable(
   (t) => [
     index("idx_saved_panels_manga_id").on(t.mangaId),
     index("idx_saved_panels_is_favorite").on(t.isFavorite),
-    index("idx_saved_panels_is_hidden").on(t.isHidden),
   ],
 );
 
@@ -214,7 +215,7 @@ export const logs = sqliteTable(
     kind: text("kind").$type<LogKind>().notNull(),
     eventId: text("event_id")
       .notNull()
-      .$defaultFn(() => Date.now().toString()),
+      .default(sql`(lower(hex(randomblob(8))))`),
     eventOrigin: text("event_origin").notNull().default("COMMON"),
     title: text("title").notNull(),
     level: text("level").$type<LogLevel>().notNull().default("NORMAL"),
@@ -223,8 +224,8 @@ export const logs = sqliteTable(
     note: text("note"),
     shouldNotify: integer("should_notify", { mode: "boolean" }).default(false),
     notifiedAt: integer("notified_at", { mode: "timestamp" }),
-    loggedAt: integer("logged_at", { mode: "timestamp" }).$defaultFn(
-      () => new Date(),
+    loggedAt: integer("logged_at", { mode: "timestamp" }).default(
+      sql`(unixepoch())`,
     ),
     meta: text("meta", { mode: "json" })
       .$type<Record<string, any>>()
@@ -233,7 +234,6 @@ export const logs = sqliteTable(
   (t) => [
     index("idx_logs_kind").on(t.kind),
     index("idx_logs_logged_at").on(t.loggedAt),
-    index("idx_logs_should_notify").on(t.shouldNotify),
   ],
 );
 

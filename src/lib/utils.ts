@@ -1,5 +1,7 @@
 import { IsoLanguages } from "@/constants";
 import { type ClassValue, clsx } from "clsx";
+import { sql } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
@@ -90,3 +92,14 @@ export const timeAgo = (date: Date): string => {
   const diffYears = Math.floor(diffDays / 365);
   return `${diffYears}y ago`;
 };
+
+export const incoming = (col: AnySQLiteColumn) =>
+  sql.raw(`excluded.${col.name}`);
+
+// keep what's in the db unless it's empty, then take the incoming value
+export const keepExisting = (col: AnySQLiteColumn, empty = "") =>
+  sql`coalesce(nullif(${col}, ${empty}), ${incoming(col)})`;
+
+// take the incoming value unless it's empty, then keep what's in the db
+export const preferIncoming = (col: AnySQLiteColumn, empty = "") =>
+  sql`coalesce(nullif(${incoming(col)}, ${empty}), ${col})`;

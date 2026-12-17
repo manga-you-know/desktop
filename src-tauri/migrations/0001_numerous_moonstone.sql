@@ -3,7 +3,7 @@
 --   * children are dropped before their parents and restored at the end
 --   * every column in INSERT ... SELECT uses backticks, so a wrong name fails instead of
 --     silently inserting the column name as text
---   * new tables that point at manga are created AFTER manga exists and is filled
+--   * tables that point at manga are created AFTER manga exists and is filled
 
 -- 1. Back up and drop the children of favorite and mark
 CREATE TABLE `__bak_readed` AS SELECT * FROM `readed`;
@@ -15,19 +15,20 @@ DROP TABLE `readed`;
 DROP TABLE `mark_favorites`;
 --> statement-breakpoint
 
--- 2. Build manga directly from favorite (replaces the renames + __new_manga rebuild)
+-- 2. Build manga directly from favorite
 CREATE TABLE `manga` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`title` text NOT NULL,
 	`original_title` text NOT NULL,
 	`slug` text NOT NULL,
-	`link` text NOT NULL,
+	`real_url` text NOT NULL,
 	`current_cover` text NOT NULL,
+	`original_cover` text NOT NULL,
+	`covers` text DEFAULT '[]',
 	`source` text NOT NULL,
 	`source_id` text NOT NULL,
 	`status` text DEFAULT 'unknown',
 	`type` text DEFAULT 'manga',
-	`covers` text DEFAULT '[]',
 	`reading_status` text DEFAULT 'unknown',
 	`alternative_titles` text DEFAULT '[]',
 	`genre` text DEFAULT '[]' NOT NULL,
@@ -36,24 +37,26 @@ CREATE TABLE `manga` (
 	`grade` real,
 	`author` text,
 	`artist` text,
+	`is_hidden` integer DEFAULT false,
 	`in_library` integer DEFAULT false,
 	`is_favorite` integer DEFAULT false,
 	`is_initialized` integer DEFAULT false,
 	`description` text DEFAULT '',
 	`reading_time_seconds` integer DEFAULT 0 NOT NULL,
 	`lastFetched` integer,
-	`lastFetchedChapters` integer DEFAULT (unixepoch()),
-	`update_at` integer,
-	`created_at` integer,
+	`lastFetchedChapters` integer,
+	`update_at` integer DEFAULT (unixepoch()),
+	`in_library_at` integer,
+	`created_at` integer DEFAULT (unixepoch()),
 	`meta` text DEFAULT '{}'
 );
 --> statement-breakpoint
 INSERT INTO `manga` (
-	`id`, `title`, `original_title`, `slug`, `link`, `current_cover`, `source`, `source_id`,
-	`status`, `type`, `covers`, `reading_status`, `alternative_titles`, `genre`,
+	`id`, `title`, `original_title`, `slug`, `real_url`, `current_cover`, `original_cover`, `covers`,
+	`source`, `source_id`, `status`, `type`, `reading_status`, `alternative_titles`, `genre`,
 	`language`, `language_options`, `grade`, `author`, `artist`,
-	`in_library`, `is_favorite`, `is_initialized`, `description`, `reading_time_seconds`,
-	`lastFetched`, `lastFetchedChapters`, `update_at`, `created_at`, `meta`
+	`is_hidden`, `in_library`, `is_favorite`, `is_initialized`, `description`, `reading_time_seconds`,
+	`lastFetched`, `lastFetchedChapters`, `update_at`, `in_library_at`, `created_at`, `meta`
 )
 SELECT
 	`id`,
@@ -62,11 +65,12 @@ SELECT
 	`folder_name`,               -- slug
 	`link`,
 	`cover`,                     -- current_cover
+	`cover`,                     -- original_cover (same as the old cover)
+	json_array(`cover`),         -- covers (starts with the old cover)
 	`source`,
 	`source_id`,
 	'unknown',                   -- status
 	`type`,
-	'[]',                        -- covers
 	'unknown',                   -- reading_status
 	CASE
 		WHEN json_valid(`extra_name`) AND json_type(`extra_name`) = 'array' THEN `extra_name`
@@ -79,6 +83,7 @@ SELECT
 	`grade`,
 	`author`,
 	NULL,                        -- artist
+	0,                           -- is_hidden
 	1,                           -- in_library: everything in the old table was a favorite
 	CASE WHEN `is_ultra_favorite` = 'true' THEN 1 ELSE 0 END,   -- is_favorite (only the text true counts)
 	0,                           -- is_initialized
@@ -87,11 +92,16 @@ SELECT
 	NULL,                        -- lastFetched
 	NULL,                        -- lastFetchedChapters
 	NULL,                        -- update_at
+	unixepoch(),                 -- in_library_at (every migrated row was in the library)
 	unixepoch(),                 -- created_at
 	'{}'                         -- meta
 FROM `favorite`;
 --> statement-breakpoint
 DROP TABLE `favorite`;
+--> statement-breakpoint
+CREATE INDEX `idx_manga_library_added` ON `manga` (`in_library`,`in_library_at`);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `uq_manga_source_source_id` ON `manga` (`source`,`source_id`);
 --> statement-breakpoint
 
 -- 3. Rebuild mark (no user_id)
@@ -209,19 +219,13 @@ CREATE TABLE `chapter` (
 	FOREIGN KEY (`manga_id`) REFERENCES `manga`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
-CREATE INDEX `idx_chapter_source_id` ON `chapter` (`source_id`);
+CREATE INDEX `idx_chapter_manga_id_order` ON `chapter` (`manga_id`,`source_order`);
 --> statement-breakpoint
 CREATE INDEX `idx_chapter_chapter_id` ON `chapter` (`chapter_id`);
 --> statement-breakpoint
-CREATE INDEX `idx_chapter_is_read` ON `chapter` (`is_read`);
---> statement-breakpoint
-CREATE INDEX `idx_chapter_is_hidden` ON `chapter` (`is_hidden`);
---> statement-breakpoint
 CREATE INDEX `idx_chapter_read_at` ON `chapter` (`read_at`);
 --> statement-breakpoint
-CREATE INDEX `idx_chapter_fetched_at` ON `chapter` (`fetched_at`);
---> statement-breakpoint
-CREATE UNIQUE INDEX `chapter_source_id_chapter_id_unique` ON `chapter` (`source_id`,`chapter_id`);
+CREATE UNIQUE INDEX `uq_chapter_source_source_id_chapter_id` ON `chapter` (`source`,`source_id`,`chapter_id`);
 --> statement-breakpoint
 CREATE TABLE `groups` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -239,7 +243,7 @@ CREATE TABLE `groups` (
 CREATE TABLE `logs` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`kind` text NOT NULL,
-	`event_id` text NOT NULL,
+	`event_id` text DEFAULT (lower(hex(randomblob(8)))) NOT NULL,
 	`event_origin` text DEFAULT 'COMMON' NOT NULL,
 	`title` text NOT NULL,
 	`level` text DEFAULT 'NORMAL' NOT NULL,
@@ -248,15 +252,13 @@ CREATE TABLE `logs` (
 	`note` text,
 	`should_notify` integer DEFAULT false,
 	`notified_at` integer,
-	`logged_at` integer,
+	`logged_at` integer DEFAULT (unixepoch()),
 	`meta` text DEFAULT '{}'
 );
 --> statement-breakpoint
 CREATE INDEX `idx_logs_kind` ON `logs` (`kind`);
 --> statement-breakpoint
 CREATE INDEX `idx_logs_logged_at` ON `logs` (`logged_at`);
---> statement-breakpoint
-CREATE INDEX `idx_logs_should_notify` ON `logs` (`should_notify`);
 --> statement-breakpoint
 CREATE TABLE `saved_panels` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -281,5 +283,3 @@ CREATE TABLE `saved_panels` (
 CREATE INDEX `idx_saved_panels_manga_id` ON `saved_panels` (`manga_id`);
 --> statement-breakpoint
 CREATE INDEX `idx_saved_panels_is_favorite` ON `saved_panels` (`is_favorite`);
---> statement-breakpoint
-CREATE INDEX `idx_saved_panels_is_hidden` ON `saved_panels` (`is_hidden`);

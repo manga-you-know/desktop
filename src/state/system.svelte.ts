@@ -2,7 +2,7 @@ import type { Chapter, Favorite, Readed } from "@/types";
 import { OpenedObject, ValueState } from "./classes.svelte";
 import { chapters, db, mangas, readed } from "@/lib/db";
 import type { Manga, NewManga } from "@/types/favorite";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 /* export const openedMangas = new ValueState<Record<string, Favorite>>({
   value: {},
@@ -65,23 +65,27 @@ class DBHelper {
     // this.rawSources = await db.select().from(sources).all();
   }
 
-  async addManga(
-    manga: NewManga,
+  async addToLibrary(
+    manga: Manga,
     options: {
       refresh?: boolean;
       fetchManga?: boolean;
       fetchChapters?: boolean;
     } = {
-        refresh: true,
+        refresh: false,
         fetchManga: false,
         fetchChapters: false,
       },
   ) {
-    const [mangaNew] = await db.insert(mangas).values(manga).returning();
+    const [uManga] = await db
+      .update(mangas)
+      .set({ inLibrary: true, inLibraryAt: sql`(unixepoch())` })
+      .where(eq(mangas.id, manga.id))
+      .returning();
     if (options.refresh) {
       this.refresh();
     }
-    return mangaNew;
+    return uManga;
   }
 
   async addSource(
@@ -93,16 +97,24 @@ class DBHelper {
     } = { refresh: true },
   ) { }
 
-  async deleteManga(
+  async removeFromLibrary(
     manga: Manga,
     options: {
       refresh?: boolean;
-    } = { refresh: true },
-  ) {
-    await db.delete(mangas).where(eq(mangas.id, manga.id));
+    } = { refresh: false },
+  ): Promise<Manga> {
+    const [uManga] = await db
+      .update(mangas)
+      .set({
+        inLibrary: false,
+        inLibraryAt: null,
+      })
+      .where(eq(mangas.id, manga.id))
+      .returning();
     if (options.refresh) {
       this.refresh();
     }
+    return uManga;
   }
 
   async deleteSource(_source: string) {
@@ -141,10 +153,10 @@ type MangaTab = "read" | "edit" | "images";
 
 class MangaOpen {
   #active: boolean = $state(false);
-  #manga: Manga | NewManga | undefined = $state(undefined);
+  #manga: Manga | undefined = $state(undefined);
   #tab: MangaTab = $state("read");
   onActiveChange: (_: boolean) => void = (_) => { };
-  onMangaChange: (_: Manga | NewManga | undefined) => void = (_) => { };
+  onMangaChange: (_: Manga | undefined) => void = (_) => { };
   onTabChange: (_: MangaTab) => void = (_) => { };
 
   get active() {
@@ -160,7 +172,7 @@ class MangaOpen {
     return this.#manga;
   }
 
-  set manga(m: Manga | NewManga | undefined) {
+  set manga(m: Manga | undefined) {
     this.#manga = m;
     this.onMangaChange(m);
   }
@@ -174,7 +186,7 @@ class MangaOpen {
     this.onTabChange(t);
   }
 
-  open(manga: Manga | NewManga, tab: MangaTab = "read") {
+  open(manga: Manga, tab: MangaTab = "read") {
     this.manga = manga;
     this.tab = tab;
     this.active = true;

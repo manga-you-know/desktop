@@ -8,24 +8,24 @@
   import { dbHelper, mangaOpen } from "@/state/system.svelte";
   import { showInLibrary } from "@/state/stored.svelte";
   import { downloadManager } from "@/store";
-  import type { NewManga } from "@/types/favorite";
+  import type { Manga } from "@/types/favorite";
 
   type Props = {
-    manga: NewManga;
+    manga: Manga;
   };
 
   let { manga }: Props = $props();
 
-  let isInLibrary = $derived(
+  /* let isInLibrary = $derived(
     dbHelper.mangasBySourceNSourceId[manga.source + manga.sourceId] !==
       undefined,
-  );
+  ); */
 </script>
 
 <button
   class={cn(
     "group/card relative z-0 flex h-[23.75rem] w-64 cursor-pointer flex-col gap-2 overflow-hidden rounded-xl border border-secondary bg-secondary/50 p-0.5",
-    isInLibrary && "fetch-card",
+    manga.inLibrary && "fetch-card",
   )}
   onclick={() => {
     mangaOpen.open(manga);
@@ -40,13 +40,13 @@
 >
   <Image
     class="h-[23.75rem] w-64 rounded-lg object-cover"
-    src={manga.currentCover}
+    src={manga.originalCover}
     headers={$downloadManager.getImageHeaders(manga.source)}
   />
   <div
     class={cn(
       "absolute left-0 top-0 flex h-9 items-center justify-center rounded-br-xl bg-secondary p-1 text-primary transition-all duration-400",
-      isInLibrary ? "translate-x-0" : "-translate-x-10",
+      manga.inLibrary ? "translate-x-0" : "-translate-x-10",
     )}
   >
     <Icon class="size-5" icon="lucide:bookmark" />
@@ -63,17 +63,15 @@
       onclick={async (e) => {
         e.stopPropagation();
         const parent = e.currentTarget?.parentElement?.parentElement ?? "";
-        if (isInLibrary) {
-          dbHelper.deleteManga(
-            dbHelper.mangasBySourceNSourceId[manga.source + manga.sourceId],
-          );
+        if (manga.inLibrary) {
+          manga = await dbHelper.removeFromLibrary(manga);
         } else {
           animate(parent, {
             filter: ["blur(2px)", "blur(4px)"],
             duration: 600,
             easing: "easeOutQuad",
           });
-          await dbHelper.addManga(manga, { refresh: false });
+          manga = await dbHelper.addToLibrary(manga, { refresh: false });
           if (!showInLibrary.value) {
             await animate(parent, {
               opacity: [1, 0.5, 0],
@@ -84,7 +82,7 @@
           }
         }
         animate(parent, {
-          filter: isInLibrary
+          filter: manga.inLibrary
             ? ["blur(2px)", "blur(4px)", "blur(0px)"]
             : ["blur(4px)", "blur(4px)", "blur(0px)"],
           duration: 600,
@@ -93,9 +91,9 @@
         dbHelper.refresh();
       }}
     >
-      <Icon icon={isInLibrary ? "lucide:x" : "lucide:plus"} />
+      <Icon icon={manga.inLibrary ? "lucide:x" : "lucide:plus"} />
       <span class="w-full">
-        {isInLibrary ? "Remove" : "Add"}
+        {manga.inLibrary ? "Remove" : "Add"}
       </span>
     </Button>
     <!-- <Button

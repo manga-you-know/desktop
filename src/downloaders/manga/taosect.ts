@@ -109,8 +109,8 @@ export class TaosectDl implements MangaDl {
   }
 
   private toFavorite(p: ProjectDto): NewManga {
-    const link = p.link ?? "";
-    const slug = link.split("/").filter(Boolean).pop() ?? "";
+    const realUrl = p.link ?? "";
+    const slug = realUrl.split("/").filter(Boolean).pop() ?? "";
     const title = decodeEntities(p.title?.rendered ?? slug);
     const cover = p.thumbnail ?? "";
     return {
@@ -119,8 +119,9 @@ export class TaosectDl implements MangaDl {
       sourceId: slug,
       slug,
       currentCover: cover,
+      originalCover: cover,
       covers: cover ? [cover] : [],
-      link,
+      realUrl,
       source: SOURCE,
       language: LANGUAGE,
       languageOptions: [LANGUAGE],

@@ -16,8 +16,8 @@ pub fn run() {
         },
         Migration {
             version: 2,
-            description: "Add chapters and change favorites",
-            sql: include_str!("../migrations/0001_condemned_pestilence.sql"),
+            description: "Add chapters and change favorites to manga",
+            sql: include_str!("../migrations/0001_numerous_moonstone.sql"),
             kind: MigrationKind::Up,
         },
     ];

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4568373c-6964-4121-96a8-c34b50df1e46",
+  "id": "af1d0bd5-3b34-4c4f-a2b0-315fee1c4cb3",
   "prevId": "a8a4fbe5-5146-4c25-83e8-fe3f8aeaac37",
   "tables": {
     "categories": {
@@ -308,10 +308,11 @@
         }
       },
       "indexes": {
-        "idx_chapter_source_id": {
-          "name": "idx_chapter_source_id",
+        "idx_chapter_manga_id_order": {
+          "name": "idx_chapter_manga_id_order",
           "columns": [
-            "source_id"
+            "manga_id",
+            "source_order"
           ],
           "isUnique": false
         },
@@ -322,20 +323,6 @@
           ],
           "isUnique": false
         },
-        "idx_chapter_is_read": {
-          "name": "idx_chapter_is_read",
-          "columns": [
-            "is_read"
-          ],
-          "isUnique": false
-        },
-        "idx_chapter_is_hidden": {
-          "name": "idx_chapter_is_hidden",
-          "columns": [
-            "is_hidden"
-          ],
-          "isUnique": false
-        },
         "idx_chapter_read_at": {
           "name": "idx_chapter_read_at",
           "columns": [
@@ -343,16 +330,10 @@
           ],
           "isUnique": false
         },
-        "idx_chapter_fetched_at": {
-          "name": "idx_chapter_fetched_at",
+        "uq_chapter_source_source_id_chapter_id": {
+          "name": "uq_chapter_source_source_id_chapter_id",
           "columns": [
-            "fetched_at"
-          ],
-          "isUnique": false
-        },
-        "chapter_source_id_chapter_id_unique": {
-          "name": "chapter_source_id_chapter_id_unique",
-          "columns": [
+            "source",
             "source_id",
             "chapter_id"
           ],
@@ -485,7 +466,8 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "(lower(hex(randomblob(8))))"
         },
         "event_origin": {
           "name": "event_origin",
@@ -552,7 +534,8 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "(unixepoch())"
         },
         "meta": {
           "name": "meta",
@@ -575,13 +558,6 @@
           "name": "idx_logs_logged_at",
           "columns": [
             "logged_at"
-          ],
-          "isUnique": false
-        },
-        "idx_logs_should_notify": {
-          "name": "idx_logs_should_notify",
-          "columns": [
-            "should_notify"
           ],
           "isUnique": false
         }
@@ -622,8 +598,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "link": {
-          "name": "link",
+        "real_url": {
+          "name": "real_url",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -635,6 +611,21 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "original_cover": {
+          "name": "original_cover",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "covers": {
+          "name": "covers",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'[]'"
         },
         "source": {
           "name": "source",
@@ -665,14 +656,6 @@
           "notNull": false,
           "autoincrement": false,
           "default": "'manga'"
-        },
-        "covers": {
-          "name": "covers",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": "'[]'"
         },
         "reading_status": {
           "name": "reading_status",
@@ -733,6 +716,14 @@
           "notNull": false,
           "autoincrement": false
         },
+        "is_hidden": {
+          "name": "is_hidden",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
         "in_library": {
           "name": "in_library",
           "type": "integer",
@@ -785,11 +776,18 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false,
-          "default": "(unixepoch())"
+          "autoincrement": false
         },
         "update_at": {
           "name": "update_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "(unixepoch())"
+        },
+        "in_library_at": {
+          "name": "in_library_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -800,7 +798,8 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "(unixepoch())"
         },
         "meta": {
           "name": "meta",
@@ -811,7 +810,24 @@
           "default": "'{}'"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_manga_library_added": {
+          "name": "idx_manga_library_added",
+          "columns": [
+            "in_library",
+            "in_library_at"
+          ],
+          "isUnique": false
+        },
+        "uq_manga_source_source_id": {
+          "name": "uq_manga_source_source_id",
+          "columns": [
+            "source",
+            "source_id"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -1128,13 +1144,6 @@
             "is_favorite"
           ],
           "isUnique": false
-        },
-        "idx_saved_panels_is_hidden": {
-          "name": "idx_saved_panels_is_hidden",
-          "columns": [
-            "is_hidden"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -1180,6 +1189,7 @@
     "columns": {
       "\"manga\".\"name\"": "\"manga\".\"title\"",
       "\"manga\".\"folder_name\"": "\"manga\".\"slug\"",
+      "\"manga\".\"link\"": "\"manga\".\"real_url\"",
       "\"manga\".\"cover\"": "\"manga\".\"current_cover\"",
       "\"manga\".\"extra_name\"": "\"manga\".\"alternative_titles\"",
       "\"manga\".\"is_ultra_favorite\"": "\"manga\".\"is_favorite\""

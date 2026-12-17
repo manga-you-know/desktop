@@ -43,7 +43,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   // import type { Source as SourceDB } from "@/lib/types/db";
   import { goto } from "$app/navigation";
-  import { theme } from "@/store";
+  import { downloadManager, theme } from "@/store";
   import { MANGASOURCES } from "@/constants";
 
   let chaptersCache: Record<string, Chapter[]> = $state({});
@@ -91,9 +91,9 @@
   let showDesc = $state(false);
   // let manga = $derived(openedMangas.value[openedManga.value]);
 
-  let isDB = $derived(true);
-
-  let currentChapters: Chapter[] = $derived([]);
+  let currentChapters: Chapter[] = $derived(
+    chaptersCache[mangaOpen.manga?.id ?? ""] ?? [],
+  );
   let chaptersFilter = $state("");
   let filteredChapters = $derived(
     currentChapters.filter((c) =>
@@ -109,7 +109,7 @@
     ),
   );
 
-  let lastFetchedAt = $derived(currentChapters.at(0)?.fetchedAt ?? new Date());
+  // let lastFetchedAt = $derived(currentChapters.at(0)?.fetchedAt ?? new Date());
 
   const renderer = new marked.Renderer();
   renderer.link = ({ href, title, text }) => {
@@ -156,6 +156,25 @@
   const sourceName = Object.fromEntries(
     MANGASOURCES.map((m) => [m.id, m.name]),
   );
+
+  const nextChapter = $derived(currentChapters.filter((c) => !c.isRead).at(-1));
+
+  mangaOpen.onMangaChange = (m) => {
+    if (m) {
+      if (m.lastFetchedChapters === null) {
+        $downloadManager.getChaptersSource(m).then((data) => {
+          chaptersCache[m.id] = data.chapters;
+          if (mangaOpen.manga?.id === m.id) {
+            mangaOpen.manga = data.manga;
+          }
+        });
+      } else {
+        $downloadManager.getChaptersDb(m).then((data) => {
+          chaptersCache[m.id] = data;
+        });
+      }
+    }
+  };
 </script>
 
 <div
@@ -459,7 +478,7 @@
                 <ContextMenu.Content>
                   <ContextMenu.Item
                     onclick={() => {
-                      openUrl(mangaOpen.manga?.link ?? "");
+                      openUrl(mangaOpen.manga?.realUrl ?? "");
                     }}
                   >
                     <Icon icon="lucide:external-link" />Open in browser
@@ -667,7 +686,7 @@
               >
                 <Button
                   class="w-36 justify-between"
-                  variant={isDB ? "default" : "outline"}
+                  variant={mangaOpen.manga.inLibrary ? "default" : "outline"}
                   onclick={async () => {
                     //if ("m" in manga) {
                     // const key = openedManga.value;
@@ -686,13 +705,17 @@
                   }}
                 >
                   <Icon
-                    icon={isDB ? "lucide:bookmark" : "lucide:bookmark-off"}
+                    icon={mangaOpen.manga.inLibrary
+                      ? "lucide:bookmark"
+                      : "lucide:bookmark-off"}
                   />
                   <span class="w-full">
-                    {isDB ? "In library" : "Add to library"}
+                    {mangaOpen.manga.inLibrary
+                      ? "In library"
+                      : "Add to library"}
                   </span>
                 </Button>
-                {#if !isDB}
+                {#if !mangaOpen.manga.inLibrary}
                   <div
                     in:slide={{
                       duration: 500,
@@ -874,11 +897,21 @@
             </div>
             <!-- <div class="bg-primary/80 h-1 w-full rounded-2xl"></div> -->
             <div class="flex items-center gap-1.5">
-              <Tooltip text={lastFetchedAt.toLocaleString()}>
+              <Tooltip
+                text={mangaOpen.manga.lastFetchedChapters?.toLocaleString() ??
+                  "Fetching..."}
+              >
                 <Button
                   class="rounded-lg"
                   variant="secondary"
-                  onclick={() => {
+                  onclick={async () => {
+                    if (mangaOpen.manga) {
+                      const data = await $downloadManager.getChaptersSource(
+                        mangaOpen.manga,
+                      );
+                      chaptersCache[mangaOpen.manga.id] = data.chapters;
+                      mangaOpen.manga = data.manga;
+                    }
                     // suwaManager.refreshManga()
                     // if ("s" in manga) {
                     /* suwaManager
@@ -893,7 +926,9 @@
                   Fetched:
                   <span class="font-bold">
                     {#key timeH.minutes}
-                      {timeAgo(lastFetchedAt)}
+                      {mangaOpen.manga.lastFetchedChapters
+                        ? timeAgo(mangaOpen.manga.lastFetchedChapters)
+                        : ""}
                     {/key}
                   </span>
                 </Button>
@@ -904,7 +939,7 @@
                 </Badge> -->
               <Button class="w-full rounded-lg" variant="outline">
                 <Icon icon="lucide:play" />
-                Chapter {currentChapters.at(-1)?.chapterNumber}
+                Chapter {nextChapter?.chapterNumber}
               </Button>
             </div>
           </div>

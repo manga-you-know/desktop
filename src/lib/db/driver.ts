@@ -48,7 +48,7 @@ export const db = drizzle<typeof schema>(
     const results = method === "all" ? rows : rows[0];
     return { rows: results };
   },
-  { schema: schema, logger: true, casing: "snake_case" },
+  { schema: schema, logger: false },
 );
 
 function hasReturning(sql: string): boolean {

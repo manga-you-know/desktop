@@ -36,6 +36,9 @@ import { downloadPath } from "@/store";
 import { get } from "svelte/store";
 import { join } from "@tauri-apps/api/path";
 import type { Manga, NewManga } from "@/types/favorite";
+import { chapters, db, mangas } from "@/lib/db";
+import { incoming, keepExisting, preferIncoming } from "@/lib/utils";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 export class DownloadManager {
   private mangaSources: { [key: string]: MangaDl } = {};
@@ -58,7 +61,7 @@ export class DownloadManager {
     "user-agent":
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
   };
-  getChapters;
+  // getChapters;
   constructor() {
     this.mangaSources = {
       TCB: new TCBScansDl(),
@@ -74,7 +77,7 @@ export class DownloadManager {
       Atsumaru: new AtsumaruDl(),
     };
     this.search = this.search.bind(this);
-    this._getChapters = this._getChapters.bind(this);
+    // this._getChapters = this._getChapters.bind(this);
     this.getBase64Image = this.getBase64Image.bind(this);
     this.getBase64Images = this.getBase64Images.bind(this);
     this.getChapterImages = this.getChapterImages.bind(this);
@@ -85,7 +88,7 @@ export class DownloadManager {
       (query, source, page, nsfw) => `${query}:${source}:${page}:${nsfw}`,
     );
     this.getMangaLanguages = memoize(this.getMangaLanguages);
-    this.getChapters = memoizeExpiring(this._getChapters, 600);
+    // this.getChapters = memoizeExpiring(this._getChapters, 600);
     this.getBase64Image = memoize(this.getBase64Image);
     this.getChapterImages = memoize(this.getChapterImages);
     this.getBase64Images = memoize(this.getBase64Images);
@@ -139,11 +142,11 @@ export class DownloadManager {
     // prefetchOthers = false,
   ): Promise<
     | {
-      mangas: NewManga[];
+      mangas: Manga[];
       hasNextPage: boolean;
     }
     | {
-      mangas: NewManga[];
+      mangas: Manga[];
       error: boolean;
       message: string;
     }
@@ -152,7 +155,38 @@ export class DownloadManager {
       const sourceDl = this.getSource(source);
       const results = await sourceDl.search(query, page, nsfw);
       // if (prefetchOthers) this.prefetchSearch(query, source);
-      return results;
+      const fromDb = await db
+        .insert(mangas)
+        .values(results.mangas)
+        .onConflictDoUpdate({
+          target: [mangas.source, mangas.sourceId],
+          set: {
+            realUrl: keepExisting(mangas.realUrl),
+            currentCover: keepExisting(mangas.currentCover),
+            description: keepExisting(mangas.description),
+            author: keepExisting(mangas.author),
+            artist: keepExisting(mangas.artist),
+            status: keepExisting(mangas.status, "unknown"),
+            genre: keepExisting(mangas.genre, "[]"),
+            alternativeTitles: keepExisting(mangas.alternativeTitles, "[]"),
+            originalCover: mangas.originalCover,
+            originalTitle: mangas.originalTitle,
+            covers: sql`
+              CASE
+                WHEN ${incoming(mangas.currentCover)} = '' THEN ${mangas.covers}
+                WHEN EXISTS (
+                  SELECT 1 FROM json_each(coalesce(${mangas.covers}, '[]'))
+                  WHERE json_each.value = ${incoming(mangas.currentCover)}
+                ) THEN ${mangas.covers}
+                ELSE json_insert(coalesce(${mangas.covers}, '[]'), '$[#]', ${incoming(mangas.currentCover)})
+              END`,
+          },
+        })
+        .returning();
+      return {
+        mangas: fromDb,
+        hasNextPage: results.hasNextPage,
+      };
     } catch (e) {
       return {
         mangas: [],
@@ -179,24 +213,94 @@ export class DownloadManager {
     );
   }
 
-  private async _getChapters(
+  async getChaptersSource(
     manga: Manga,
     language?: string,
-  ): Promise<Chapter[]> {
+  ): Promise<
+    | {
+      chapters: Chapter[];
+      manga: Manga;
+    }
+    | {
+      chapters: Chapter[];
+      manga: Manga;
+      error: boolean;
+      message: string;
+    }
+  > {
     try {
       const sourceDl = this.getImageBasedSource(manga.source);
-      return language !== undefined
-        ? await retry(() => sourceDl.getChapters(manga.sourceId, language))
-        : await retry(() => sourceDl.getChapters(manga.sourceId));
+      const chaptersIn =
+        language !== undefined
+          ? await sourceDl.getChapters(manga.sourceId, language)
+          : await sourceDl.getChapters(manga.sourceId);
+      if (chaptersIn.length === 0) return { chapters: [], manga };
+
+      const rows = chaptersIn.map((c) => ({ ...c, mangaId: manga.id }));
+      const fromDb = await db
+        .insert(chapters)
+        .values(rows)
+        .onConflictDoUpdate({
+          target: [chapters.source, chapters.sourceId, chapters.chapterId],
+          set: {
+            chapterTitle: preferIncoming(chapters.chapterTitle),
+            chapterNumber: preferIncoming(chapters.chapterNumber),
+            scanlator: preferIncoming(chapters.scanlator),
+            language: preferIncoming(chapters.language),
+            sourceOrder: preferIncoming(chapters.sourceOrder),
+            pageCount: preferIncoming(chapters.pageCount),
+            uploadDate: preferIncoming(chapters.uploadDate),
+            mangaId: manga.id,
+            fetchedAt: sql`(unixepoch())`,
+          },
+        })
+        .returning();
+      const sorted = fromDb.sort((a, b) => b.sourceOrder - a.sourceOrder);
+      const [uManga] = await db
+        .update(mangas)
+        .set({ lastFetchedChapters: sql`(unixepoch())` })
+        .where(eq(mangas.id, manga.id))
+        .returning();
+      return {
+        chapters: sorted,
+        manga: uManga,
+      };
     } catch (e) {
       console.log(e);
-      return [];
+      return {
+        chapters: [],
+        manga: manga,
+        error: true,
+        //@ts-ignore
+        message: e,
+      };
     }
   }
 
-  clearChaptersCache() {
-    this.getChapters.clear();
+  async getChaptersDb(manga: Manga, language?: string) {
+    return language
+      ? db
+        .select()
+        .from(chapters)
+        .where(
+          and(
+            eq(chapters.mangaId, manga.id),
+            eq(chapters.language, language),
+          ),
+        )
+        .orderBy(desc(chapters.sourceOrder))
+        .all()
+      : db
+        .select()
+        .from(chapters)
+        .where(eq(chapters.mangaId, manga.id))
+        .orderBy(desc(chapters.sourceOrder))
+        .all();
   }
+
+  /* clearChaptersCache() {
+    this.getChapters.clear();
+  } */
 
   async getChapterImages(chapter: Chapter): Promise<string[]> {
     try {
