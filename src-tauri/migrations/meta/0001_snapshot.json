@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "af1d0bd5-3b34-4c4f-a2b0-315fee1c4cb3",
+  "id": "d69063e0-0a3c-4b2f-ab56-ce54a36519c0",
   "prevId": "a8a4fbe5-5146-4c25-83e8-fe3f8aeaac37",
   "tables": {
     "categories": {
@@ -236,6 +236,14 @@
           "autoincrement": false,
           "default": 0
         },
+        "in_source": {
+          "name": "in_source",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
         "is_read": {
           "name": "is_read",
           "type": "integer",
@@ -244,8 +252,24 @@
           "autoincrement": false,
           "default": false
         },
+        "is_bookmarked": {
+          "name": "is_bookmarked",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
         "is_favorite": {
           "name": "is_favorite",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "is_anonymous": {
+          "name": "is_anonymous",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -270,6 +294,13 @@
         },
         "page_count": {
           "name": "page_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sort_index": {
+          "name": "sort_index",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -716,6 +747,54 @@
           "notNull": false,
           "autoincrement": false
         },
+        "chapters_count": {
+          "name": "chapters_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "unread_count": {
+          "name": "unread_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "bookmarked_count": {
+          "name": "bookmarked_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "favorite_count": {
+          "name": "favorite_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "download_count": {
+          "name": "download_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "in_library": {
+          "name": "in_library",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
         "is_hidden": {
           "name": "is_hidden",
           "type": "integer",
@@ -724,8 +803,24 @@
           "autoincrement": false,
           "default": false
         },
-        "in_library": {
-          "name": "in_library",
+        "auto_update": {
+          "name": "auto_update",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "notify_update": {
+          "name": "notify_update",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "is_anonymous": {
+          "name": "is_anonymous",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -1041,18 +1136,18 @@
           "notNull": false,
           "autoincrement": false
         },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "path": {
           "name": "path",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "title": {

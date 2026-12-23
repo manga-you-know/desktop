@@ -37,8 +37,14 @@ import { get } from "svelte/store";
 import { join } from "@tauri-apps/api/path";
 import type { Manga, NewManga } from "@/types/favorite";
 import { chapters, db, mangas } from "@/lib/db";
-import { incoming, keepExisting, preferIncoming } from "@/lib/utils";
-import { and, desc, eq, sql } from "drizzle-orm";
+import {
+  incoming,
+  keepExisting,
+  preferIncoming,
+  preferJson,
+  preferValue,
+} from "@/lib/utils";
+import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 
 export class DownloadManager {
   private mangaSources: { [key: string]: MangaDl } = {};
@@ -92,7 +98,7 @@ export class DownloadManager {
     this.getBase64Image = memoize(this.getBase64Image);
     this.getChapterImages = memoize(this.getChapterImages);
     this.getBase64Images = memoize(this.getBase64Images);
-    this.getMangaById = memoize(this.getMangaById);
+    this.initializeManga = memoize(this.initializeManga);
   }
 
   getMangaSource(source: string): MangaDl {
@@ -124,9 +130,37 @@ export class DownloadManager {
     return sourceDl.isMultiLanguage;
   }
 
-  async getMangaById(id: string, source: string): Promise<Manga> {
-    const sourceDl = this.getMangaSource(source);
-    return await retry(() => sourceDl.getMangaById(id));
+  async initializeManga(manga: Manga): Promise<Manga> {
+    const sourceDl = this.getMangaSource(manga.source);
+    const data = await sourceDl.getMangaById(manga.sourceId);
+    const [mUpdated] = await db
+      .update(mangas)
+      .set({
+        originalTitle: preferValue(mangas.originalTitle, data.originalTitle),
+        originalCover: preferValue(mangas.originalCover, data.originalCover),
+        description: preferValue(mangas.description, data.description),
+        realUrl: preferValue(mangas.realUrl, data.realUrl),
+        author: preferValue(mangas.author, data.author),
+        artist: preferValue(mangas.artist, data.artist),
+        status: preferValue(mangas.status, data.status, "unknown"),
+        language: preferValue(mangas.language, data.language),
+        genre: preferJson(mangas.genre, data.genre),
+        alternativeTitles: preferJson(
+          mangas.alternativeTitles,
+          data.alternativeTitles,
+        ),
+        languageOptions: preferJson(
+          mangas.languageOptions,
+          data.languageOptions,
+        ),
+        isInitialized: true,
+        lastFetched: sql`(unixepoch())`,
+        updatedAt: sql`(unixepoch())`,
+      })
+      .where(eq(mangas.id, manga.id))
+      .returning();
+
+    return mUpdated;
   }
 
   getImageHeaders(source: string, chapterId?: string): Record<string, string> {
@@ -169,8 +203,8 @@ export class DownloadManager {
             status: keepExisting(mangas.status, "unknown"),
             genre: keepExisting(mangas.genre, "[]"),
             alternativeTitles: keepExisting(mangas.alternativeTitles, "[]"),
-            originalCover: mangas.originalCover,
-            originalTitle: mangas.originalTitle,
+            originalCover: preferIncoming(mangas.originalCover),
+            originalTitle: preferIncoming(mangas.originalTitle),
             covers: sql`
               CASE
                 WHEN ${incoming(mangas.currentCover)} = '' THEN ${mangas.covers}
@@ -252,17 +286,32 @@ export class DownloadManager {
             uploadDate: preferIncoming(chapters.uploadDate),
             mangaId: manga.id,
             fetchedAt: sql`(unixepoch())`,
+            inSource: true,
           },
         })
         .returning();
-      const sorted = fromDb.sort((a, b) => b.sourceOrder - a.sourceOrder);
+      const ids = fromDb.map((c) => c.id);
+      await db
+        .update(chapters)
+        .set({
+          inSource: false,
+        })
+        .where(
+          and(
+            eq(chapters.mangaId, manga.id),
+            eq(chapters.source, manga.source),
+            eq(chapters.sourceId, manga.sourceId),
+            notInArray(chapters.id, ids),
+          ),
+        );
+      // const sorted = fromDb.sort((a, b) => b.sourceOrder - a.sourceOrder);
       const [uManga] = await db
         .update(mangas)
         .set({ lastFetchedChapters: sql`(unixepoch())` })
         .where(eq(mangas.id, manga.id))
         .returning();
       return {
-        chapters: sorted,
+        chapters: fromDb.toReversed(),
         manga: uManga,
       };
     } catch (e) {
@@ -286,6 +335,7 @@ export class DownloadManager {
           and(
             eq(chapters.mangaId, manga.id),
             eq(chapters.language, language),
+            eq(chapters.inSource, true),
           ),
         )
         .orderBy(desc(chapters.sourceOrder))
@@ -293,7 +343,9 @@ export class DownloadManager {
       : db
         .select()
         .from(chapters)
-        .where(eq(chapters.mangaId, manga.id))
+        .where(
+          and(eq(chapters.mangaId, manga.id), eq(chapters.inSource, true)),
+        )
         .orderBy(desc(chapters.sourceOrder))
         .all();
   }

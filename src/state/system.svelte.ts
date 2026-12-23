@@ -65,6 +65,15 @@ class DBHelper {
     // this.rawSources = await db.select().from(sources).all();
   }
 
+  async getManga(mangaId: number): Promise<Manga> {
+    const [data] = await db
+      .select()
+      .from(mangas)
+      .where(eq(mangas.id, mangaId))
+      .limit(1);
+    return data;
+  }
+
   async addToLibrary(
     manga: Manga,
     options: {
@@ -193,7 +202,11 @@ class MangaOpen {
   }
 
   close() {
-    this.active = false;
+    this.#active = false;
+  }
+
+  silentlySetManga(manga: Manga) {
+    this.#manga = manga;
   }
 }
 

@@ -29,7 +29,7 @@
     themeMode,
     timeH,
   } from "@/states"; */
-  import { mangaOpen, timeH } from "@/state/system.svelte";
+  import { dbHelper, mangaOpen, timeH } from "@/state/system.svelte";
   import type { Chapter } from "@/types/chapter";
   import Icon from "@iconify/svelte";
   import { ScrollingValue } from "svelte-ux";
@@ -45,6 +45,8 @@
   import { goto } from "$app/navigation";
   import { downloadManager, theme } from "@/store";
   import { MANGASOURCES } from "@/constants";
+  import { db, mangas } from "@/lib/db";
+  import { eq } from "drizzle-orm";
 
   let chaptersCache: Record<string, Chapter[]> = $state({});
 
@@ -159,20 +161,39 @@
 
   const nextChapter = $derived(currentChapters.filter((c) => !c.isRead).at(-1));
 
+  const checkInitialized = () => {
+    if (!mangaOpen.manga?.isInitialized && mangaOpen.manga) {
+      $downloadManager.initializeManga(mangaOpen.manga).then((m) => {
+        if (mangaOpen.manga?.id === m.id) {
+          mangaOpen.silentlySetManga(m);
+        }
+      });
+    }
+  };
+
   mangaOpen.onMangaChange = (m) => {
     if (m) {
-      if (m.lastFetchedChapters === null) {
-        $downloadManager.getChaptersSource(m).then((data) => {
-          chaptersCache[m.id] = data.chapters;
-          if (mangaOpen.manga?.id === m.id) {
-            mangaOpen.manga = data.manga;
+      dbHelper.getManga(m.id).then((mUpdated) => {
+        mangaOpen.silentlySetManga(mUpdated);
+        checkInitialized();
+        if (!chaptersCache[m.id]) {
+          if (
+            mangaOpen.manga?.lastFetchedChapters === null &&
+            mangaOpen.manga?.id === m.id
+          ) {
+            $downloadManager.getChaptersSource(m).then((data) => {
+              chaptersCache[m.id] = data.chapters;
+              dbHelper.getManga(m.id).then((mUpdated) => {
+                mangaOpen.silentlySetManga(mUpdated);
+              });
+            });
+          } else {
+            $downloadManager.getChaptersDb(m).then((data) => {
+              chaptersCache[m.id] = data;
+            });
           }
-        });
-      } else {
-        $downloadManager.getChaptersDb(m).then((data) => {
-          chaptersCache[m.id] = data;
-        });
-      }
+        }
+      });
     }
   };
 </script>

@@ -103,3 +103,17 @@ export const keepExisting = (col: AnySQLiteColumn, empty = "") =>
 // take the incoming value unless it's empty, then keep what's in the db
 export const preferIncoming = (col: AnySQLiteColumn, empty = "") =>
   sql`coalesce(nullif(${incoming(col)}, ${empty}), ${col})`;
+
+// the fetched value wins unless it's empty, then the stored one stays
+export const preferValue = (
+  col: AnySQLiteColumn,
+  value: string | null | undefined,
+  empty = "",
+) => sql`coalesce(nullif(${value ?? null}, ${empty}), ${col})`;
+
+// same for JSON array columns: the value has to be stringified, since this bypasses the column's json mode
+export const preferJson = (
+  col: AnySQLiteColumn,
+  value: unknown[] | null | undefined,
+) =>
+  sql`coalesce(nullif(${value ? JSON.stringify(value) : null}, '[]'), ${col})`;

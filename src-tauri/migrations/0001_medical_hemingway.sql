@@ -37,8 +37,16 @@ CREATE TABLE `manga` (
 	`grade` real,
 	`author` text,
 	`artist` text,
-	`is_hidden` integer DEFAULT false,
+	`chapters_count` integer DEFAULT 0 NOT NULL,
+	`unread_count` integer DEFAULT 0 NOT NULL,
+	`bookmarked_count` integer DEFAULT 0 NOT NULL,
+	`favorite_count` integer DEFAULT 0 NOT NULL,
+	`download_count` integer DEFAULT 0 NOT NULL,
 	`in_library` integer DEFAULT false,
+	`is_hidden` integer DEFAULT false,
+	`auto_update` integer DEFAULT false,
+	`notify_update` integer DEFAULT false,
+	`is_anonymous` integer DEFAULT false,
 	`is_favorite` integer DEFAULT false,
 	`is_initialized` integer DEFAULT false,
 	`description` text DEFAULT '',
@@ -55,7 +63,9 @@ INSERT INTO `manga` (
 	`id`, `title`, `original_title`, `slug`, `real_url`, `current_cover`, `original_cover`, `covers`,
 	`source`, `source_id`, `status`, `type`, `reading_status`, `alternative_titles`, `genre`,
 	`language`, `language_options`, `grade`, `author`, `artist`,
-	`is_hidden`, `in_library`, `is_favorite`, `is_initialized`, `description`, `reading_time_seconds`,
+	`chapters_count`, `unread_count`, `bookmarked_count`, `favorite_count`, `download_count`,
+	`in_library`, `is_hidden`, `auto_update`, `notify_update`, `is_anonymous`, `is_favorite`, `is_initialized`,
+	`description`, `reading_time_seconds`,
 	`lastFetched`, `lastFetchedChapters`, `update_at`, `in_library_at`, `created_at`, `meta`
 )
 SELECT
@@ -83,8 +93,16 @@ SELECT
 	`grade`,
 	`author`,
 	NULL,                        -- artist
-	0,                           -- is_hidden
+	0,                           -- chapters_count
+	0,                           -- unread_count
+	0,                           -- bookmarked_count
+	0,                           -- favorite_count
+	0,                           -- download_count
 	1,                           -- in_library: everything in the old table was a favorite
+	0,                           -- is_hidden
+	0,                           -- auto_update
+	0,                           -- notify_update
+	0,                           -- is_anonymous
 	CASE WHEN `is_ultra_favorite` = 'true' THEN 1 ELSE 0 END,   -- is_favorite (only the text true counts)
 	0,                           -- is_initialized
 	`description`,
@@ -207,11 +225,15 @@ CREATE TABLE `chapter` (
 	`scanlator` text,
 	`real_url` text,
 	`source_order` integer DEFAULT 0 NOT NULL,
+	`in_source` integer DEFAULT true,
 	`is_read` integer DEFAULT false,
+	`is_bookmarked` integer DEFAULT false,
 	`is_favorite` integer DEFAULT false,
+	`is_anonymous` integer DEFAULT false,
 	`is_downloaded` integer DEFAULT false,
 	`is_hidden` integer DEFAULT false,
 	`page_count` integer,
+	`sort_index` integer,
 	`read_at` integer,
 	`fetched_at` integer DEFAULT (unixepoch()) NOT NULL,
 	`uploadDate` integer DEFAULT (unixepoch()) NOT NULL,
@@ -264,8 +286,8 @@ CREATE TABLE `saved_panels` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`manga_id` integer,
 	`chapter_id` integer,
-	`source` text,
 	`path` text NOT NULL,
+	`source` text,
 	`title` text,
 	`note` text,
 	`page` text,

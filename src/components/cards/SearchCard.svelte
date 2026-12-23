@@ -117,7 +117,7 @@
     <span
       class="line-clamp-3 text-start text-[13px]/4 font-semibold text-white"
     >
-      {manga.title}
+      {manga.originalTitle}
     </span>
   </div>
 </button>
