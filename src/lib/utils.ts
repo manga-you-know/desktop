@@ -1,8 +1,9 @@
 import { IsoLanguages } from "@/constants";
 import { type ClassValue, clsx } from "clsx";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { twMerge } from "tailwind-merge";
+import { mangas } from "./db";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -117,3 +118,46 @@ export const preferJson = (
   value: unknown[] | null | undefined,
 ) =>
   sql`coalesce(nullif(${value ? JSON.stringify(value) : null}, '[]'), ${col})`;
+
+// append a cover to the covers array only if it isn't already there
+export const appendCover = (cover: string | SQL | null | undefined) => {
+  const c = cover ?? null;
+  return sql`CASE
+    WHEN coalesce(${c}, '') = '' THEN ${mangas.covers}
+    WHEN EXISTS (
+      SELECT 1 FROM json_each(coalesce(${mangas.covers}, '[]'))
+      WHERE json_each.value = ${c}
+    ) THEN ${mangas.covers}
+    ELSE json_insert(coalesce(${mangas.covers}, '[]'), '$[#]', ${c})
+  END`;
+};
+
+export const mergeTitles = (
+  incomingTitles: string[] | SQL | null | undefined,
+) => {
+  let inc: SQL;
+
+  if (Array.isArray(incomingTitles)) {
+    const clean = [
+      ...new Set(incomingTitles.map((t) => t.trim()).filter(Boolean)),
+    ];
+    if (clean.length === 0) return sql`${mangas.alternativeTitles}`;
+    inc = sql`${JSON.stringify(clean)}`;
+  } else if (incomingTitles) {
+    inc = incomingTitles;
+  } else {
+    return sql`${mangas.alternativeTitles}`;
+  }
+
+  return sql`(
+    SELECT json_group_array(v) FROM (
+      SELECT value AS v FROM json_each(coalesce(${mangas.alternativeTitles}, '[]'))
+      UNION ALL
+      SELECT value AS v FROM json_each(coalesce(${inc}, '[]'))
+      WHERE value NOT IN (
+        SELECT value FROM json_each(coalesce(${mangas.alternativeTitles}, '[]'))
+      )
+      AND value NOT IN (${mangas.title}, ${mangas.originalTitle})
+    )
+  )`;
+};

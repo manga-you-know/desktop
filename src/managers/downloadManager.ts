@@ -38,8 +38,10 @@ import { join } from "@tauri-apps/api/path";
 import type { Manga, NewManga } from "@/types/favorite";
 import { chapters, db, mangas } from "@/lib/db";
 import {
+  appendCover,
   incoming,
   keepExisting,
+  mergeTitles,
   preferIncoming,
   preferJson,
   preferValue,
@@ -145,10 +147,8 @@ export class DownloadManager {
         status: preferValue(mangas.status, data.status, "unknown"),
         language: preferValue(mangas.language, data.language),
         genre: preferJson(mangas.genre, data.genre),
-        alternativeTitles: preferJson(
-          mangas.alternativeTitles,
-          data.alternativeTitles,
-        ),
+        covers: appendCover(data.originalCover),
+        alternativeTitles: mergeTitles(data.alternativeTitles),
         languageOptions: preferJson(
           mangas.languageOptions,
           data.languageOptions,
@@ -202,18 +202,10 @@ export class DownloadManager {
             artist: keepExisting(mangas.artist),
             status: keepExisting(mangas.status, "unknown"),
             genre: keepExisting(mangas.genre, "[]"),
-            alternativeTitles: keepExisting(mangas.alternativeTitles, "[]"),
+            alternativeTitles: mergeTitles(incoming(mangas.alternativeTitles)),
             originalCover: preferIncoming(mangas.originalCover),
             originalTitle: preferIncoming(mangas.originalTitle),
-            covers: sql`
-              CASE
-                WHEN ${incoming(mangas.currentCover)} = '' THEN ${mangas.covers}
-                WHEN EXISTS (
-                  SELECT 1 FROM json_each(coalesce(${mangas.covers}, '[]'))
-                  WHERE json_each.value = ${incoming(mangas.currentCover)}
-                ) THEN ${mangas.covers}
-                ELSE json_insert(coalesce(${mangas.covers}, '[]'), '$[#]', ${incoming(mangas.currentCover)})
-              END`,
+            covers: appendCover(incoming(mangas.originalCover)),
           },
         })
         .returning();

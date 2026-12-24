@@ -12,12 +12,18 @@
           info: "bg-info text-white hover:bg-info/60",
           destructive:
             "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          mixed:
+            "bg-purple-600 text-destructive-foreground hover:bg-purple-600/80",
+          background:
+            "bg-background text-primary hover:bg-background/80 border-transparent",
           outline:
             "border border-secondary bg-background/30 hover:bg-secondary/50 dark:text-slate-200",
           secondary:
             "bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:text-slate-200",
           ghost:
             "hover:bg-secondary hover:text-secondary-foreground/80 dark:text-slate-200",
+          accent:
+            "bg-accent text-primary hover:bg-accent/80 border-transparent",
           link: "text-primary underline-offset-4 hover:underline",
           elevated:
             "bg-background shadow-md -translate-y-[3px] shadow-accent transition-all duration-200 border border-border/50 bg-accent text-accent-foreground text-slate-200",
@@ -113,7 +119,7 @@
   {#if icon && iconPlacement === "left"}
     {#if effect === "expandIcon"}
       <div
-        class="w-0 translate-x-[0%] pr-0 opacity-0 transition-all duration-200 group-hover:w-5 group-hover:translate-x-100 group-hover:pr-2 group-hover:opacity-100"
+        class="group-hover:translate-x-100 w-0 translate-x-[0%] pr-0 opacity-0 transition-all duration-200 group-hover:w-5 group-hover:pr-2 group-hover:opacity-100"
       >
         <svelte:component this={icon} />
       </div>

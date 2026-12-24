@@ -15,7 +15,7 @@
 <ContextMenuPrimitive.Item
   bind:ref
   class={cn(
-    "data-[highlighted]:bg-accent data-[highlighted]:text-primary relative flex cursor-default select-none items-center rounded-lg px-2 py-1.5 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+    "relative flex cursor-default select-none items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold outline-none hover:bg-secondary/60 data-[disabled]:pointer-events-none data-[highlighted]:bg-secondary/60 data-[highlighted]:text-primary data-[disabled]:opacity-50",
     inset && "pl-8",
     className,
   )}

@@ -44,7 +44,7 @@
   // import type { Source as SourceDB } from "@/lib/types/db";
   import { goto } from "$app/navigation";
   import { downloadManager, theme } from "@/store";
-  import { MANGASOURCES } from "@/constants";
+  import { IsoLanguages, MANGASOURCES } from "@/constants";
   import { db, mangas } from "@/lib/db";
   import { eq } from "drizzle-orm";
 
@@ -93,6 +93,19 @@
   let showDesc = $state(false);
   // let manga = $derived(openedMangas.value[openedManga.value]);
 
+  type MangaState = {
+    isFetchingChapters?: boolean;
+    isFetchingDetails?: boolean;
+    errorFetchingChapters?: boolean;
+    errorMessage?: any | string;
+  };
+
+  let mangaState: Record<string, MangaState> = $state({});
+
+  let currentMangaState: MangaState = $derived(
+    mangaState[mangaOpen.manga?.id ?? ""] ?? {},
+  );
+
   let currentChapters: Chapter[] = $derived(
     chaptersCache[mangaOpen.manga?.id ?? ""] ?? [],
   );
@@ -102,14 +115,14 @@
       c.chapterTitle?.toLowerCase().includes(chaptersFilter),
     ),
   );
-  let groupedChapters = $derived(
+  /* let groupedChapters = $derived(
     Object.entries(
       Object.groupBy(
         filteredChapters,
         (c) => c.chapterNumber ?? c.chapterTitle ?? c.chapterId,
       ),
     ),
-  );
+  ); */
 
   // let lastFetchedAt = $derived(currentChapters.at(0)?.fetchedAt ?? new Date());
 
@@ -163,7 +176,16 @@
 
   const checkInitialized = () => {
     if (!mangaOpen.manga?.isInitialized && mangaOpen.manga) {
+      const id = mangaOpen.manga.id;
+      mangaState[id] = {
+        ...mangaState[id],
+        isFetchingDetails: true,
+      };
       $downloadManager.initializeManga(mangaOpen.manga).then((m) => {
+        mangaState[id] = {
+          ...mangaState[id],
+          isFetchingDetails: false,
+        };
         if (mangaOpen.manga?.id === m.id) {
           mangaOpen.silentlySetManga(m);
         }
@@ -181,12 +203,32 @@
             mangaOpen.manga?.lastFetchedChapters === null &&
             mangaOpen.manga?.id === m.id
           ) {
-            $downloadManager.getChaptersSource(m).then((data) => {
-              chaptersCache[m.id] = data.chapters;
-              dbHelper.getManga(m.id).then((mUpdated) => {
-                mangaOpen.silentlySetManga(mUpdated);
+            mangaState[m.id] = {
+              ...mangaState[m.id],
+              isFetchingChapters: true,
+            };
+            $downloadManager
+              .getChaptersSource(m)
+              .then((data) => {
+                mangaState[m.id] = {
+                  ...mangaState[m.id],
+                  isFetchingChapters: false,
+                  errorFetchingChapters: false,
+                  errorMessage: "",
+                };
+                chaptersCache[m.id] = data.chapters;
+                mangaOpen.silentlySetManga(data.manga);
+                // dbHelper.getManga(m.id).then((mUpdated) => {
+                // });
+              })
+              .catch((e) => {
+                mangaState[m.id] = {
+                  ...mangaState[m.id],
+                  isFetchingChapters: false,
+                  errorFetchingChapters: true,
+                  errorMessage: e,
+                };
               });
-            });
           } else {
             $downloadManager.getChaptersDb(m).then((data) => {
               chaptersCache[m.id] = data;
@@ -288,7 +330,22 @@
     >
       <!-- <div class="flex h-full w-full justify-between gap-3"> -->
       <div class="flex w-1/3 gap-3">
-        <div class="flex w-full flex-col gap-2"></div>
+        <div class="flex w-full flex-col items-center gap-2">
+          <div
+            class="flex h-72 w-[34rem] items-center gap-2 rounded-xl bg-background p-2"
+          >
+            {#each mangaOpen.manga.covers as cover}
+              <Image
+                class={cn(
+                  "h-[17rem] w-44 rounded-lg  object-cover",
+                  cover === mangaOpen.manga.currentCover &&
+                    "border-2 border-primary",
+                )}
+                src={cover}
+              />
+            {/each}
+          </div>
+        </div>
         <div class="flex h-full flex-col justify-center">
           <Button
             class="h-[3.25rem] w-10 rounded-r-none border-r-0"
@@ -318,10 +375,7 @@
           class="scrollbar flex h-full w-[54.5455%] flex-col gap-2 overflow-y-auto overflow-x-hidden"
         >
           <div class="flex w-full gap-2">
-            <Image
-              class="xl:h-[33.75rem] xl:w-[22.5rem] h-[21.25rem] w-[12.5rem] shrink-0 rounded-lg object-cover ssm:h-[26.25rem] ssm:w-[17.5rem]"
-              src={mangaOpen.manga?.currentCover}
-            />
+            <Image class="cover" src={mangaOpen.manga?.currentCover} />
             <div
               class="xl:max-h-[33.75rem] xl:w-[calc(100%-23rem)] flex max-h-[26.25rem] w-[calc(100%-18rem)] flex-col items-center *:justify-between *:rounded-lg *:text-sm *:font-semibold"
             >
@@ -686,6 +740,20 @@
                   </ContextMenu.Content>
                 </ContextMenu.Root>
               {/each}
+
+              <div class="my-2 flex w-full items-center">
+                <span class="text-base text-primary !transition-none">
+                  Language
+                </span>
+              </div>
+              <Button
+                class="group relative flex w-[80%] overflow-hidden rounded-lg pl-1 pr-2"
+                variant="outline"
+              >
+                <div class="flex w-full items-center gap-1">
+                  {IsoLanguages[mangaOpen.manga.language ?? ""]?.nativeName}
+                </div>
+              </Button>
               <!-- <Icon icon="lucide:square-arrow-out-up-right" /> -->
             </div>
           </div>
@@ -709,6 +777,19 @@
                   class="w-36 justify-between"
                   variant={mangaOpen.manga.inLibrary ? "default" : "outline"}
                   onclick={async () => {
+                    if (mangaOpen.manga) {
+                      if (!mangaOpen.manga.inLibrary) {
+                        dbHelper.addToLibrary(mangaOpen.manga).then((m) => {
+                          mangaOpen.silentlySetManga(m);
+                        });
+                      } else {
+                        dbHelper
+                          .removeFromLibrary(mangaOpen.manga)
+                          .then((m) => {
+                            mangaOpen.silentlySetManga(m);
+                          });
+                      }
+                    }
                     //if ("m" in manga) {
                     // const key = openedManga.value;
                     /* const m = manga.m;
@@ -736,27 +817,8 @@
                       : "Add to library"}
                   </span>
                 </Button>
-                {#if !mangaOpen.manga.inLibrary}
-                  <div
-                    in:slide={{
-                      duration: 500,
-                      easing: quintIn,
-                      axis: "x",
-                    }}
-                    out:slide={{
-                      duration: 500,
-                      easing: quintIn,
-                      axis: "x",
-                    }}
-                  >
-                    <Button variant="secondary">
-                      <Icon icon="lucide:squares-unite" />
-                      Unite
-                    </Button>
-                  </div>
-                {/if}
                 <Button
-                  // variant="background"
+                  variant="background"
                   onclick={() => {
                     /* if (
                           !isDB ||
@@ -813,6 +875,16 @@
                         });
                       }); */
                     // }
+
+                    if (mangaOpen.manga) {
+                      $downloadManager
+                        .initializeManga(mangaOpen.manga)
+                        .then((m) => {
+                          if (mangaOpen.manga?.id === m.id) {
+                            mangaOpen.silentlySetManga(m);
+                          }
+                        });
+                    }
                   }}
                 >
                   <Icon icon="lucide:refresh-cw" /> Refresh data
@@ -925,13 +997,37 @@
                 <Button
                   class="rounded-lg"
                   variant="secondary"
+                  disabled={currentMangaState.isFetchingChapters}
                   onclick={async () => {
                     if (mangaOpen.manga) {
-                      const data = await $downloadManager.getChaptersSource(
-                        mangaOpen.manga,
-                      );
-                      chaptersCache[mangaOpen.manga.id] = data.chapters;
-                      mangaOpen.manga = data.manga;
+                      const id = mangaOpen.manga.id;
+                      mangaState[id] = {
+                        ...mangaState[id],
+                        isFetchingChapters: true,
+                      };
+                      $downloadManager
+                        .getChaptersSource(mangaOpen.manga)
+                        .then((data) => {
+                          mangaState[id] = {
+                            ...mangaState[id],
+                            isFetchingChapters: false,
+                            errorFetchingChapters: false,
+                            errorMessage: "",
+                          };
+                          chaptersCache[id] = data.chapters;
+                          if (mangaOpen.manga?.id === id) {
+                            mangaOpen.silentlySetManga(data.manga);
+                          }
+                        })
+                        .catch((e) => {
+                          console.log(e);
+                          mangaState[id] = {
+                            ...mangaState[id],
+                            isFetchingChapters: false,
+                            errorFetchingChapters: true,
+                            errorMessage: e,
+                          };
+                        });
                     }
                     // suwaManager.refreshManga()
                     // if ("s" in manga) {
@@ -943,7 +1039,12 @@
                     // }
                   }}
                 >
-                  <Icon icon="lucide:refresh-cw" />
+                  <Icon
+                    class={cn(
+                      currentMangaState.isFetchingChapters && "animate-spin",
+                    )}
+                    icon="lucide:refresh-cw"
+                  />
                   Fetched:
                   <span class="font-bold">
                     {#key timeH.minutes}
@@ -1042,5 +1143,25 @@
   .manga-desc :global(ul li) {
     list-style-type: disc !important;
     display: list-item !important;
+  }
+  :global(.cover) {
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    width: 12.5rem;
+    height: 21.25rem;
+  }
+
+  @media (min-width: 980px) {
+    :global(.cover) {
+      width: 17.5rem;
+      height: 26.25rem;
+    }
+  }
+  @media (min-width: 1400px) {
+    :global(.cover) {
+      width: 22.5rem;
+      height: 33.75rem;
+    }
   }
 </style>

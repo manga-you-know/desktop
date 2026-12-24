@@ -17,9 +17,9 @@
   <ContextMenuPrimitive.Content
     bind:ref
     class={cn(
-      "bg-secondary/60 backdrop-blur-sm text-popover-foreground z-50 min-w-[10rem] rounded-xl border border-sidebar p-1 shadow-md focus:outline-none",
+      "z-50 min-w-[12.5rem] rounded-xl border border-sidebar bg-accent/60 p-1 text-popover-foreground shadow-md backdrop-blur focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       $theme === "dark" && "dark",
-      className
+      className,
     )}
     {...restProps}
   />
