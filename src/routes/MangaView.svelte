@@ -47,6 +47,7 @@
   import { IsoLanguages, MANGASOURCES } from "@/constants";
   import { db, mangas } from "@/lib/db";
   import { eq } from "drizzle-orm";
+  import AddCover from "@/components/modals/AddCover.svelte";
 
   let chaptersCache: Record<string, Chapter[]> = $state({});
 
@@ -193,8 +194,30 @@
     }
   };
 
+  let focusedCover = $state("");
+
+  let track = $state<HTMLDivElement>();
+
+  function scroll(dir: 1 | -1) {
+    track?.scrollBy({ left: dir * 184, behavior: "smooth" });
+  }
+
+  function onwheel(e: WheelEvent) {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    track?.scrollBy({ left: e.deltaY });
+  }
+
+  async function selectCover(cover: string) {
+    if (!mangaOpen.manga) return;
+    mangaOpen.manga.currentCover = cover;
+    const updated = await dbHelper.updateManga(mangaOpen.manga);
+    mangaOpen.silentlySetManga(updated);
+  }
+
   mangaOpen.onMangaChange = (m) => {
     if (m) {
+      focusedCover = m.currentCover;
       dbHelper.getManga(m.id).then((mUpdated) => {
         mangaOpen.silentlySetManga(mUpdated);
         checkInitialized();
@@ -238,8 +261,11 @@
       });
     }
   };
+
+  let addCoverOpen = $state(false);
 </script>
 
+<AddCover bind:open={addCoverOpen} />
 <div
   class={cn(
     "flex h-full w-full flex-col items-center gap-4 overflow-hidden rounded-lg backdrop-blur-md",
@@ -332,6 +358,80 @@
       <div class="flex w-1/3 gap-3">
         <div class="flex w-full flex-col items-center gap-2">
           <div
+            class="relative flex h-72 w-[34rem] items-center overflow-hidden rounded-xl bg-background/60 py-2"
+          >
+            <div
+              class="flex h-full items-center -space-x-2 pl-[calc(50%-5.5rem)] transition-transform duration-500"
+              style:transform="translateX(-{mangaOpen.manga.covers.indexOf(
+                focusedCover,
+              ) * 10.15}rem)"
+            >
+              {#each mangaOpen.manga.covers as cover, i (cover)}
+                <button
+                  type="button"
+                  class={cn(
+                    "h-[17rem] w-44 shrink-0 overflow-hidden rounded-lg border-2 border-transparent transition duration-500",
+                    cover !== focusedCover && "scale-90 opacity-50",
+                    cover === mangaOpen.manga.currentCover && "border-primary",
+                  )}
+                  onclick={() => {
+                    if (mangaOpen.manga) {
+                      mangaOpen.manga.currentCover = cover;
+                      dbHelper.updateManga(mangaOpen.manga).then((m) => {
+                        mangaOpen.silentlySetManga(m);
+                      });
+                      if (focusedCover !== cover) {
+                        focusedCover = cover;
+                      }
+                    }
+                  }}
+                >
+                  <Image class="size-full object-cover" src={cover} />
+                </button>
+              {/each}
+            </div>
+
+            {#each [-1, 1] as const as dir}
+              <Button
+                type="button"
+                aria-label={dir === -1 ? "Previous" : "Next"}
+                class={cn(
+                  "absolute top-1/2 -translate-y-1/2 rounded-lg bg-background/80 p-1 text-primary transition duration-500 focus-visible:opacity-100 disabled:invisible",
+                  dir === -1 ? "left-3" : "right-3",
+                )}
+                disabled={mangaOpen.manga.covers.length < 2}
+                onclick={() => {
+                  if (mangaOpen.manga) {
+                    const index =
+                      mangaOpen.manga.covers.indexOf(focusedCover) ?? 0;
+                    if (
+                      index + dir < 0 ||
+                      index + dir > mangaOpen.manga.covers.length - 1
+                    )
+                      return;
+                    focusedCover = mangaOpen.manga.covers[index + dir];
+                  }
+                }}
+              >
+                <Icon
+                  icon={dir === -1
+                    ? "lucide:chevron-left"
+                    : "lucide:chevron-right"}
+                />
+              </Button>
+            {/each}
+            <Button
+              class="absolute right-2 top-2 size-10 rounded-lg"
+              variant="outline"
+              onclick={() => {
+                addCoverOpen = true;
+              }}
+            >
+              <Icon icon="lucide:plus" />
+            </Button>
+          </div>
+
+          <!-- <div
             class="flex h-72 w-[34rem] items-center gap-2 rounded-xl bg-background p-2"
           >
             {#each mangaOpen.manga.covers as cover}
@@ -342,9 +442,17 @@
                     "border-2 border-primary",
                 )}
                 src={cover}
+                onclick={() => {
+                  if (mangaOpen.manga) {
+                    mangaOpen.manga.currentCover = cover;
+                    dbHelper.updateManga(mangaOpen.manga).then((m) => {
+                      mangaOpen.silentlySetManga(m);
+                    });
+                  }
+                }}
               />
             {/each}
-          </div>
+          </div> -->
         </div>
         <div class="flex h-full flex-col justify-center">
           <Button

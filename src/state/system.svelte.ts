@@ -65,6 +65,16 @@ class DBHelper {
     // this.rawSources = await db.select().from(sources).all();
   }
 
+  async updateManga(manga: Manga): Promise<Manga> {
+    const { id, createdAt, ...rest } = manga;
+    const [updated] = await db
+      .update(mangas)
+      .set({ ...rest, updatedAt: sql`(unixepoch())` })
+      .where(eq(mangas.id, id))
+      .returning();
+    return updated;
+  }
+
   async getManga(mangaId: number): Promise<Manga> {
     const [data] = await db
       .select()

@@ -20,7 +20,10 @@ export const mangas = sqliteTable(
     realUrl: text("real_url").notNull(),
     currentCover: text("current_cover").notNull(),
     originalCover: text("original_cover").notNull(),
-    covers: text("covers", { mode: "json" }).$type<string[]>().default([]),
+    covers: text("covers", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
     status: text("status").$type<MangaStatus>().default("unknown"),
@@ -30,15 +33,17 @@ export const mangas = sqliteTable(
       .default("unknown"),
     alternativeTitles: text("alternative_titles", { mode: "json" })
       .$type<string[]>()
+      .notNull()
       .default([]),
     genre: text("genre", { mode: "json" })
       .$type<string[]>()
       .notNull()
       .default([]),
     language: text("language"),
-    languageOptions: text("language_options", { mode: "json" }).$type<
-      string[]
-    >(),
+    languageOptions: text("language_options", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     rating: real("grade"),
     author: text("author"),
     artist: text("artist"),

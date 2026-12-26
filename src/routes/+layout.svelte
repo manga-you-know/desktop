@@ -73,6 +73,7 @@
   // import OpenManga from "./OpenManga.svelte";
   import { afterNavigate } from "$app/navigation";
   import MangaView from "./MangaView.svelte";
+  import { initImageCache } from "@/lib/imageCache";
 
   addCollection(lucide);
 
@@ -174,6 +175,7 @@
     refreshPanels();
     loadScreenState();
     refreshFavorites();
+    initImageCache();
     // loadFavoritesChapters();
     if (!IS_MOBILE && $autoSearchUpdates) {
       checkForAppUpdates();

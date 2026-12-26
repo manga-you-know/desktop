@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { HTMLImgAttributes } from "svelte/elements";
   import { convertFileSrc } from "@tauri-apps/api/core";
-  import { loadBlobUrl } from "$lib/imageCache";
+  import { getCachedSync, loadCachedImage } from "$lib/imageCache";
 
   const LOADING = "/loading.gif";
   const ERROR = "/icon.png";
@@ -21,7 +21,6 @@
       resolved = ERROR;
       return;
     }
-    // console.log(url);
     if (url.startsWith("data:image") || url.startsWith("blob:")) {
       resolved = url;
       return;
@@ -31,9 +30,15 @@
       return;
     }
 
+    const hit = getCachedSync(url);
+    if (hit) {
+      resolved = hit;
+      return;
+    }
+
     let cancelled = false;
     resolved = LOADING;
-    loadBlobUrl(url, headers ?? {})
+    loadCachedImage(url, headers ?? {})
       .then((u) => !cancelled && (resolved = u))
       .catch(() => !cancelled && (resolved = ERROR));
 
